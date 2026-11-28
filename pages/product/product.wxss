@@ -179,3 +179,17 @@
 .group-title.drop-target {
   box-shadow: 0 0 0 2px #e94560 inset;
 }
+
+/* 许昌恒尔专用：系列下的二级分类 */
+.sub-title {
+  display: flex; align-items: center; gap: 8px;
+  margin: 4px 14px 2px 40px;
+  padding: 8px 10px;
+  background: #f4f5f7;
+  border-radius: 8px;
+  font-size: 12px; color: #3a3a3c; font-weight: 700;
+}
+.sub-title:active { background: #ececf0; }
+.sub-arrow { font-size: 10px; color: #8e8e93; }
+.sub-name { flex: 1; }
+.sub-count { font-size: 11px; color: #8e8e93; font-weight: 600; }

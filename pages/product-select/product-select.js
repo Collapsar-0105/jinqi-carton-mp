@@ -8,6 +8,7 @@ Page({
     list: [],
     groups: [],
     seriesOpen: {},
+    subOpen: {},
     customer: ''
   },
 
@@ -37,12 +38,20 @@ Page({
       // 默认按「客户-系列」排序：同客户下按系列聚在一起
       .sort((a, b) => app.compareProductCustomerSeries(a, b))
 
-    // 按系列分组：默认只展开到系列层，点系列才看到具体产品
+    // 许昌恒尔：系列按 '-' 再拆一层（-前=系列，-后=次级分类）
+    const splitSub = customer === '许昌恒尔'
+    const subOpen = this.data.subOpen || {}
+    const keyOf = p => {
+      const str = String(p.series || '')
+      if (!splitSub) return str
+      const i = str.indexOf('-')
+      return i > 0 ? str.slice(0, i) : str
+    }
     const open = this.data.seriesOpen || {}
     const map = {}
     const order = []
     list.forEach(p => {
-      const sr = p.series || ''
+      const sr = keyOf(p)
       if (!(sr in map)) { map[sr] = []; order.push(sr) }
       map[sr].push(p)
     })
@@ -53,10 +62,40 @@ Page({
     // 搜索时直接展开，避免搜到了却看不见
     const groups = order.map(sr => {
       const key = 's:' + sr
-      return { title: sr || '【散单】', key, items: map[sr], collapsed: kw ? false : !open[key] }
+      const items = map[sr]
+      if (!splitSub) {
+        return { title: sr || '【散单】', key, items, count: items.length, collapsed: kw ? false : !open[key] }
+      }
+      const smap = {}
+      const sorder = []
+      items.forEach(p => {
+        const raw = String(p.series || '')
+        const i = raw.indexOf('-')
+        const sub = i > 0 ? raw.slice(i + 1) : ''
+        if (!(sub in smap)) { smap[sub] = []; sorder.push(sub) }
+        smap[sub].push(p)
+      })
+      sorder.sort((a, b) => {
+        if (!a !== !b) return a ? -1 : 1
+        return String(a).localeCompare(String(b), 'zh-Hans-CN')
+      })
+      const subs = sorder.map(sub => {
+        const skey = key + '|sub:' + sub
+        return { title: sub || '【未分类】', key: skey, items: smap[sub], count: smap[sub].length, collapsed: kw ? false : !subOpen[skey] }
+      })
+      if (subs.length === 1 && !subs[0].title) {
+        return { title: sr || '【散单】', key, items, count: items.length, collapsed: kw ? false : !open[key] }
+      }
+      return { title: sr || '【散单】', key, items, count: items.length, collapsed: kw ? false : !open[key], subs }
     })
 
     this.setData({ list, groups })
+  },
+
+  toggleSubGroup(e) {
+    const key = e.currentTarget.dataset.key
+    const open = Object.assign({}, this.data.subOpen)
+    this.setData({ subOpen: open[key] ? (delete open[key], open) : { [key]: true } }, () => this.load())
   },
 
   toggleSeriesGroup(e) {

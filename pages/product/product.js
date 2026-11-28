@@ -2,6 +2,8 @@ const app = getApp()
 const C = require('../../utils/constants.js')
 
 const GROUP_MODES = ['按客户', '按工艺', '按箱型', '不分类']
+// 只有这个客户的系列按 '-' 再拆一层（许昌恒尔：-前=系列，-后=次级分类）
+const SPLIT_CUSTOMER = '许昌恒尔'
 const SORT_MODES = ['客户-系列', '编号', '名称', '销量（高→低）', '最近下单', '最近更新']
 
 Page({
@@ -17,6 +19,7 @@ Page({
     sortIndex: 0,
     openGroups: {},
     seriesOpen: {},
+    subOpen: {},
     dragging: false,
     dragIndex: -1,
     dragDelta: 0,
@@ -83,15 +86,23 @@ Page({
     const groupIndex = this.data.groupIndex
     const openGroups = this.data.openGroups || {}
     const seriesOpen = this.data.seriesOpen || {}
+    const subOpen = this.data.subOpen || {}
     // 搜索时自动展开，否则结果都被折叠着看不见
     const searching = !!String(this.data.keyword || '').trim()
 
     // 一组产品按系列再分组：有系列的在前（按名称），没系列的放最后
-    const splitSeries = (items, prefix) => {
+    const splitSeries = (items, prefix, splitSub) => {
+      // 许昌恒尔按 '-' 前段归组；其他客户用完整系列
+      const keyOf = p => {
+        const str = String(p.series || '')
+        if (!splitSub) return str
+        const i = str.indexOf('-')
+        return i > 0 ? str.slice(0, i) : str
+      }
       const map = {}
       const order = []
       items.forEach(p => {
-        const s = p.series || ''
+        const s = keyOf(p)
         if (!(s in map)) { map[s] = []; order.push(s) }
         map[s].push(p)
       })
@@ -101,8 +112,39 @@ Page({
       })
       return order.map(s => {
         const key = prefix + '|s:' + s
-        // 没有系列的产品归到【散单】，和其他系列一样默认收起
-        return { title: s || '【散单】', key, items: map[s], collapsed: searching ? false : !seriesOpen[key] }
+        const group = map[s]
+        if (!splitSub) {
+          return { title: s || '【散单】', key, items: group, count: group.length, collapsed: searching ? false : !seriesOpen[key] }
+        }
+        // 第二层：'-' 后段
+        const smap = {}
+        const sorder = []
+        group.forEach(p => {
+          const raw = String(p.series || '')
+          const i = raw.indexOf('-')
+          const sub = i > 0 ? raw.slice(i + 1) : ''
+          if (!(sub in smap)) { smap[sub] = []; sorder.push(sub) }
+          smap[sub].push(p)
+        })
+        sorder.sort((a, b) => {
+          if (!a !== !b) return a ? -1 : 1
+          return String(a).localeCompare(String(b), 'zh-Hans-CN')
+        })
+        const subs = sorder.map(sub => {
+          const skey = key + '|sub:' + sub
+          return {
+            title: sub || '【未分类】',
+            key: skey,
+            items: smap[sub],
+            count: smap[sub].length,
+            collapsed: searching ? false : !subOpen[skey]
+          }
+        })
+        // 整组都没有 '-'（或本身就是【散单】）时不插子层，避免只有一个「未分类」
+        if (subs.length === 1 && !subs[0].title) {
+          return { title: s || '【散单】', key, items: group, count: group.length, collapsed: searching ? false : !seriesOpen[key] }
+        }
+        return { title: s || '【散单】', key, count: group.length, collapsed: searching ? false : !seriesOpen[key], subs }
       })
     }
 
@@ -127,7 +169,7 @@ Page({
         const items = list.filter(p => (p.customers || []).indexOf(name) > -1)
         if (items.length) {
           used[name] = true
-          sections.push({ title: name, key: 'c:' + name, series: splitSeries(items, 'c:' + name) })
+          sections.push({ title: name, key: 'c:' + name, series: splitSeries(items, 'c:' + name, name === SPLIT_CUSTOMER) })
         }
       })
       const orphans = list.filter(p => !p.customers || p.customers.length === 0 ||
@@ -177,7 +219,7 @@ Page({
     if (!Number.isFinite(index) || index < 0) return
     this._suppressTap = true
     // 拖拽时先全部收起并重新渲染，保证每个标题等高，位移计算才准
-    this.setData({ openGroups: {}, seriesOpen: {} }, () => {
+    this.setData({ openGroups: {}, seriesOpen: {}, subOpen: {} }, () => {
       this.load()
       setTimeout(() => {
         wx.createSelectorQuery()
@@ -229,6 +271,12 @@ Page({
     this.setData({ openGroups, seriesOpen: {} }, () => this.load())
   },
 
+  toggleSubGroup(e) {
+    const key = e.currentTarget.dataset.key
+    const open = Object.assign({}, this.data.subOpen)
+    this.setData({ subOpen: open[key] ? (delete open[key], open) : { [key]: true } }, () => this.load())
+  },
+
   toggleSeriesGroup(e) {
     const key = e.currentTarget.dataset.key
     const open = Object.assign({}, this.data.seriesOpen)
@@ -249,7 +297,7 @@ Page({
   },
 
   collapseAll() {
-    this.setData({ openGroups: {}, seriesOpen: {} }, () => this.load())
+    this.setData({ openGroups: {}, seriesOpen: {}, subOpen: {} }, () => this.load())
   },
 
   goNew() {

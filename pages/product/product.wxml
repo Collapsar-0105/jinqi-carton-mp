@@ -53,23 +53,25 @@
         </view>
 
         <block wx:if="{{!ser.collapsed}}">
-          <block wx:for="{{ser.items}}" wx:key="id" wx:for-item="p">
-            <view class="card product-card" bindtap="goEdit" data-id="{{p.id}}">
-              <view wx:if="{{p.series}}" class="p-series">{{p.series}}</view>
-              <view class="flex-row p-head {{p.series ? 'p-head-tight' : 'p-head-top'}}">
-                <text class="p-id">{{p.id}}</text>
-                <text class="p-name flex-1">{{p.name}}</text>
+          <!-- 许昌恒尔：系列下再按 '-' 后段分一层 -->
+          <block wx:if="{{ser.subs}}">
+            <block wx:for="{{ser.subs}}" wx:key="key" wx:for-item="sub">
+              <view class="sub-title" bindtap="toggleSubGroup" data-key="{{sub.key}}">
+                <text class="sub-arrow">{{sub.collapsed ? '▶' : '▼'}}</text>
+                <text class="sub-name">{{sub.title}}</text>
+                <text class="sub-count">{{sub.count}} 款</text>
               </view>
-              <view class="p-spec">{{p.summary}}</view>
-              <view class="p-spec">销量 {{p.salesQty}} 个<text wx:if="{{p.lastOrder}}"> · 最近下单 {{p.lastOrder}}</text></view>
-              <view class="cust-line">
-                <text wx:if="{{p.customerText}}" class="p-spec">客户：{{p.customerText}}</text>
-                <text wx:if="{{p.outsourceLabel}}" class="outsource-tag">{{p.outsourceLabel}}</text>
-              </view>
-              <view wx:if="{{p.idleWarn}}" class="flex-row gap-4 mt-8">
-                <text class="tag tag-warn">久未下单</text>
-              </view>
-            </view>
+              <block wx:if="{{!sub.collapsed}}">
+                <block wx:for="{{sub.items}}" wx:key="id" wx:for-item="p">
+                  <template is="productCard" data="{{...p}}" />
+                </block>
+              </block>
+            </block>
+          </block>
+          <block wx:else>
+            <block wx:for="{{ser.items}}" wx:key="id" wx:for-item="p">
+              <template is="productCard" data="{{...p}}" />
+            </block>
           </block>
         </block>
       </block>
@@ -81,3 +83,22 @@
     <text wx:if="{{total === 0}}" class="c-gray text-sm mt-8">点「导入 / 模板」可以一次导入几百款</text>
   </view>
 </view>
+
+<template name="productCard">
+  <view class="card product-card" bindtap="goEdit" data-id="{{id}}">
+    <view wx:if="{{series}}" class="p-series">{{series}}</view>
+    <view class="flex-row p-head {{series ? 'p-head-tight' : 'p-head-top'}}">
+      <text class="p-id">{{id}}</text>
+      <text class="p-name flex-1">{{name}}</text>
+    </view>
+    <view class="p-spec">{{summary}}</view>
+    <view class="p-spec">销量 {{salesQty}} 个<text wx:if="{{lastOrder}}"> · 最近下单 {{lastOrder}}</text></view>
+    <view class="cust-line">
+      <text wx:if="{{customerText}}" class="p-spec">客户：{{customerText}}</text>
+      <text wx:if="{{outsourceLabel}}" class="outsource-tag">{{outsourceLabel}}</text>
+    </view>
+    <view wx:if="{{idleWarn}}" class="flex-row gap-4 mt-8">
+      <text class="tag tag-warn">久未下单</text>
+    </view>
+  </view>
+</template>
