@@ -117,10 +117,13 @@
    覆盖成固定值，所以产品卡这里也用 #FFE3E8，两边才能真正一致。 */
 .card.product-card {
   padding: 12px 14px;
-  border-radius: 26px;                                /* 与订单卡一致 */
+  /* 左边对齐系列标题的缩进（26px），右边与页面留白一致，卡片不再比层级标题更宽 */
+  margin-left: 26px;
+  margin-right: 14px;
+  border-radius: 20px;
   border: 0;
   background: #f7f8fa;
-  box-shadow: 0 0 0 3px #e8445f, 0 2px 8px rgba(0, 0, 0, 0.07) !important;
+  box-shadow: 0 0 0 2px #e8445f, 0 2px 8px rgba(0, 0, 0, 0.06) !important;
   overflow: hidden;
 }
 /* 卡片顶部分块：标题行（原来的 :first-child 改成显式类，
@@ -193,3 +196,6 @@
 .sub-arrow { font-size: 10px; color: #8e8e93; }
 .sub-name { flex: 1; }
 .sub-count { font-size: 11px; color: #8e8e93; font-weight: 600; }
+
+/* 二级分类下的卡片再缩进一级，和二级标题对齐 */
+.sub-items { padding-left: 14px; }
