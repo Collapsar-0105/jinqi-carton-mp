@@ -208,3 +208,20 @@
 .fs-0 .group-title { margin: 8px 0 4px; }
 .fs-0 .series-title { margin: 4px 14px 3px 26px; }
 .fs-0 .sub-title { margin: 3px 14px 2px 40px; }
+
+/* 标准字号：卡片顶部标题块再收紧（系列条 + 标题行） */
+.fs-0 .card.product-card > .p-series {
+  padding: 6px 14px 1px;
+  line-height: 1.2;
+}
+.fs-0 .card.product-card > .p-head-tight {
+  padding: 2px 14px 8px;
+  line-height: 1.25;
+}
+.fs-0 .card.product-card > .p-head-top {
+  padding: 10px 14px 10px;
+  line-height: 1.25;
+}
+.fs-0 .card.product-card > .p-head {
+  margin-bottom: 6px;
+}
