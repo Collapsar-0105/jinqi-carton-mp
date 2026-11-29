@@ -288,12 +288,15 @@
   margin: 12px 14px;
   padding: 14px;
   text-align: center;
-  border: 1px dashed #e94560;
-  border-radius: 10px;
-  color: #e94560;
-  font-size: 14px;
-  background: #fff;
+  border: 0;
+  border-radius: 12px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  background: #e94560;
+  box-shadow: 0 2px 8px rgba(233, 69, 96, 0.25);
 }
+.add-item:active { background: #d63a53; }
 
 /* 清空按钮 */
 .clear-btn {
