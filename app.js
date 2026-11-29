@@ -2493,7 +2493,8 @@ App({
 
   getFontClass() {
     const lv = this.getFontLevel()
-    return lv === 2 ? 'fs-2' : (lv === 1 ? 'fs-1' : '')
+    // 标准字号也给个类名（fs-0），方便只对标准模式收紧间距；大/超大模式保持原样
+    return lv === 2 ? 'fs-2' : (lv === 1 ? 'fs-1' : 'fs-0')
   },
 
   // ================= 我的称呼 =================
