@@ -557,3 +557,11 @@ page { background: #f2f2f7; color: #1c1c1e; font-family: -apple-system, "PingFan
   color: #888;
   flex-shrink: 0;
 }
+
+/* 订单明细右上角「删除」保持红色：上面的统一字号规则会把它刷成灰色，这里按同等优先级覆盖回来 */
+page .it-del,
+.fs-1 .it-del,
+.fs-2 .it-del {
+  color: #e94560 !important;
+  font-weight: 600;
+}
