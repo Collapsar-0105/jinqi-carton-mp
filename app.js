@@ -2173,6 +2173,26 @@ App({
       : c))
   },
 
+  // 客户清单（按产品档案里长按拖拽保存的顺序排，未参与的排后面）
+  getCustomersOrdered() {
+    const list = this.getCustomers()
+    let saved = []
+    try { saved = wx.getStorageSync('product_customer_order') || [] } catch (e) { saved = [] }
+    if (!saved.length) return list
+    const pos = {}
+    saved.forEach((n, i) => { pos[n] = i })
+    return list.slice().sort((a, b) => {
+      const ia = pos[a && a.name]
+      const ib = pos[b && b.name]
+      const ha = ia === undefined
+      const hb = ib === undefined
+      if (ha && hb) return 0
+      if (ha) return 1
+      if (hb) return -1
+      return ia - ib
+    })
+  },
+
   getCustomer(name) {
     return this.getCustomers().find(c => c.name === name) || null
   },

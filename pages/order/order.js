@@ -41,7 +41,8 @@ Page({
 
   onShow() {
     this.setData({ fontClass: app.getFontClass() })
-    const customers = app.getCustomers()
+    // 客户顺序跟随产品档案里长按拖拽保存的顺序
+    const customers = app.getCustomersOrdered()
     this.setData({
       customers,
       customerNames: ['其他'].concat(customers.map(c => c.name)),

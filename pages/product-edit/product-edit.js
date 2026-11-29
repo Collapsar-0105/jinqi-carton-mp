@@ -119,7 +119,7 @@ Page({
   onShow() {
     this.setData({ fontClass: app.getFontClass() })
     this.syncOutsourceOptions()
-    this.setData({ customers: app.getCustomers(), seriesOptions: this.buildSeriesOptions() }, () => this.refreshAll())
+    this.setData({ customers: app.getCustomersOrdered(), seriesOptions: this.buildSeriesOptions() }, () => this.refreshAll())
   },
 
   loadFrom(obj) {
