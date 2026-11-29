@@ -94,3 +94,14 @@
 
 /* 二级分类下的卡片再缩进一级，与二级标题对齐 */
 .sub-items { padding-left: 12px; }
+
+/* 标准字号（fs-0）：与产品档案同一套收紧规则 */
+.fs-0 .card.item { margin-top: 8px; }
+.fs-0 .card.item > .flex-row:first-child {
+  margin-bottom: 6px;
+  padding: 10px 14px;
+  border-bottom-width: 2px;
+}
+.fs-0 .p-spec { margin-top: 3px; line-height: 1.35; }
+.fs-0 .series-title { padding: 8px 14px 3px; }
+.fs-0 .sub-title { margin: 3px 14px 2px 28px; padding: 6px 10px; }
