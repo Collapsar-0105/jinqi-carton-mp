@@ -19,9 +19,11 @@
             <text class="sub-count">{{sub.count}} 款</text>
           </view>
           <block wx:if="{{!sub.collapsed}}">
-            <block wx:for="{{sub.items}}" wx:key="id" wx:for-item="item">
-              <template is="pickItem" data="{{...item}}" />
-            </block>
+            <view class="sub-items">
+              <block wx:for="{{sub.items}}" wx:key="id" wx:for-item="item">
+                <template is="pickItem" data="{{...item}}" />
+              </block>
+            </view>
           </block>
         </block>
       </block>

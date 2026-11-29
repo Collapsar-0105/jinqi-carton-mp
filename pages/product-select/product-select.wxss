@@ -52,10 +52,13 @@
    覆盖成固定值，所以产品卡这里也用 #FFE3E8，两边才能真正一致。 */
 .card.item {
   padding: 12px 14px;
-  border-radius: 26px;                                /* 与订单卡一致 */
+  /* 和产品档案一致：左边与系列标题对齐，右边留白，卡片不再比层级标题宽 */
+  margin-left: 28px;
+  margin-right: 14px;
+  border-radius: 20px;
   border: 0;
   background: #f7f8fa;
-  box-shadow: 0 0 0 3px #e8445f, 0 2px 8px rgba(0, 0, 0, 0.07) !important;
+  box-shadow: 0 0 0 2px #e8445f, 0 2px 8px rgba(0, 0, 0, 0.06) !important;
   overflow: hidden;
 }
 .card.item > .flex-row:first-child {
@@ -88,3 +91,6 @@
 .sub-arrow { font-size: 10px; color: #8e8e93; }
 .sub-name { flex: 1; }
 .sub-count { font-size: 11px; color: #8e8e93; font-weight: 600; }
+
+/* 二级分类下的卡片再缩进一级，与二级标题对齐 */
+.sub-items { padding-left: 12px; }
