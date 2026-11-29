@@ -140,8 +140,8 @@ Page({
             collapsed: searching ? false : !subOpen[skey]
           }
         })
-        // 整组都没有 '-'（或本身就是【散单】）时不插子层，避免只有一个「未分类」
-        if (subs.length === 1 && !subs[0].title) {
+        // 整组都没有 '-' 时不插子层（用拆分前的原值判断，别用已经兜底过的标题）
+        if (sorder.length === 1 && !sorder[0]) {
           return { title: s || '【散单】', key, items: group, count: group.length, collapsed: searching ? false : !seriesOpen[key] }
         }
         return { title: s || '【散单】', key, count: group.length, collapsed: searching ? false : !seriesOpen[key], subs }
@@ -193,7 +193,7 @@ Page({
     }
 
     sections = sections.map(s => {
-      const count = (s.series || []).reduce((n, ser) => n + (ser.items || []).length, 0)
+      const count = (s.series || []).reduce((n, ser) => n + (ser.count || (ser.items || []).length || 0), 0)
       return Object.assign({}, s, { collapsed: searching ? false : !openGroups[s.key], count })
     })
 

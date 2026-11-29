@@ -49,7 +49,7 @@
         <view wx:if="{{ser.title}}" class="series-title" bindtap="toggleSeriesGroup" data-key="{{ser.key}}">
           <text class="series-arrow">{{ser.collapsed ? '▶' : '▼'}}</text>
           <text class="series-name">{{ser.title}}</text>
-          <text class="series-count">{{ser.items.length}} 款</text>
+          <text class="series-count">{{ser.count}} 款</text>
         </view>
 
         <block wx:if="{{!ser.collapsed}}">

@@ -83,7 +83,7 @@ Page({
         const skey = key + '|sub:' + sub
         return { title: sub || '【未分类】', key: skey, items: smap[sub], count: smap[sub].length, collapsed: kw ? false : !subOpen[skey] }
       })
-      if (subs.length === 1 && !subs[0].title) {
+      if (sorder.length === 1 && !sorder[0]) {
         return { title: sr || '【散单】', key, items, count: items.length, collapsed: kw ? false : !open[key] }
       }
       return { title: sr || '【散单】', key, items, count: items.length, collapsed: kw ? false : !open[key], subs }
