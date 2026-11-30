@@ -150,6 +150,7 @@ Page({
       sizeW: p.sizeW || 0,
       sizeH: p.sizeH || 0,
       tang,
+      perSheet: Number(p.perSheet) || 0,
       boardL: board.length,
       boardW: board.width,
       twoPiece: board.twoPiece,

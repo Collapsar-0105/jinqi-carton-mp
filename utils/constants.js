@@ -1,10 +1,10 @@
 // 版本号：每次发版改这里
-const APP_VERSION = '1.9.164'
+const APP_VERSION = '1.9.165'
 
 // 公共常量与小工具
 
 // 箱型（按本厂常用程度排序）
-const BOX_TYPES = ['普通方箱', '水箱', '梯形箱', '连体', '包盖', '小盒', '异型箱']
+const BOX_TYPES = ['普通方箱', '水箱', '梯形箱', '连体', '包盖', '小盒', '异型箱', '柱']
 
 // 需要模切的箱型
 const DIE_CUT_BOX_TYPES = ['梯形箱', '连体', '包盖', '异型箱', '小盒']
@@ -92,7 +92,7 @@ function defaultFlute(boxType) {
 }
 
 // 这些箱型不按纸箱尺寸推算纸板：纸板尺寸一律手动填写，纸箱尺寸栏隐藏
-const MANUAL_BOARD_TYPES = ['梯形箱', '连体', '异型箱']
+const MANUAL_BOARD_TYPES = ['梯形箱', '连体', '异型箱', '柱']
 
 // 纸板尺寸计算
 // 一片：长 = (长 + 宽) × 2 + 箱舌；宽 = 宽 + 高 + 4
@@ -180,6 +180,12 @@ function boardNeedQty(item, key) {
   const specs = boardSpecs(src)
   const spec = key ? specs.filter(s => s.key === key)[0] : specs[0]
   if (!spec) return 0
+  // 柱：一张纸板能出 N 个（一出 N），张数 = 订单数量 / N 向上取整 + 2
+  if (src.boxType === '柱') {
+    const per = Math.max(1, Number(src.perSheet) || 1)
+    const base = Math.ceil(orderQty / per)
+    return (spec.key === 'main' ? base : base * (Number(spec.qty) || 1)) + 2
+  }
   if (spec.key === 'main') {
     return src.twoPiece ? (orderQty * 2 + 5) : (orderQty + 5)
   }

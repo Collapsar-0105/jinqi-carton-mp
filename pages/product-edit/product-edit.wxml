@@ -118,7 +118,12 @@
       </picker>
     </view>
 
-    <view class="field half">
+    <view wx:if="{{boxTypes[boxTypeIndex] === '柱'}}" class="field half">
+      <text class="label">一出（一张纸板出几个）</text>
+      <input placeholder-style="color:#555;font-weight:600" class="input" type="number" placeholder="如 4" value="{{perSheet}}" bindinput="onField" data-field="perSheet" />
+    </view>
+
+    <view wx:if="{{boxTypes[boxTypeIndex] !== '柱'}}" class="field half">
       <text class="label">楞型</text>
       <picker mode="selector" range="{{flutes}}" value="{{fluteIndex}}" bindchange="onFlute">
         <view class="input picker-value">
@@ -137,7 +142,8 @@
         <text class="size-x">×</text>
         <input placeholder-style="color:#555;font-weight:600" class="input flex-1" type="number" placeholder="高" value="{{sizeH}}" bindinput="onSize" data-field="sizeH" />
       </view>
-      <text wx:if="{{manualBoard}}" class="text-xs c-gray">该箱型不填纸箱尺寸，纸板尺寸在下面手动填写</text>
+      <text wx:if="{{boxTypes[boxTypeIndex] === '柱'}}" class="text-xs c-gray">柱的纸箱尺寸仅作参考，实际以纸板尺寸为准</text>
+      <text wx:elif="{{manualBoard}}" class="text-xs c-gray">该箱型不填纸箱尺寸，纸板尺寸在下面手动填写</text>
     </view>
 
     <view class="board-panel">
@@ -202,7 +208,7 @@
         <text class="bp-k">楞型</text>
         <text class="bp-v">{{flutes[fluteIndex]}}</text>
       </view>
-      <view wx:if="{{boxTypes[boxTypeIndex] !== '连体' && crafts[craftIndex] !== '彩箱'}}" class="bp-row">
+      <view wx:if="{{boxTypes[boxTypeIndex] !== '连体' && boxTypes[boxTypeIndex] !== '柱' && crafts[craftIndex] !== '彩箱'}}" class="bp-row">
         <text class="bp-k">成型方式</text>
         <text class="bp-v {{twoPiece ? 'c-red text-bold' : ''}}">{{twoPiece ? '两片成型' : '一片成型'}}</text>
       </view>

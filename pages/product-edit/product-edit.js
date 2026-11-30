@@ -34,6 +34,7 @@ Page({
     history: [],
 
     tang: 48,
+    perSheet: '',
     boardL: '',
     boardW: '',
     // 彩箱专用：彩面尺寸 / 瓦纸尺寸 / 材质克重 / 每片彩面数量
@@ -167,6 +168,7 @@ Page({
       sizeW: obj.sizeW ? String(obj.sizeW) : '',
       sizeH: obj.sizeH ? String(obj.sizeH) : '',
       tang: obj.tang != null ? Number(obj.tang) : C.defaultTang(boxType),
+      perSheet: obj.perSheet ? String(obj.perSheet) : '',
       boardL: obj.boardL ? String(obj.boardL) : '',
       boardW: obj.boardW ? String(obj.boardW) : '',
       // 历史彩箱没有彩面字段，打开时先带入原纸板尺寸，避免显示为空
