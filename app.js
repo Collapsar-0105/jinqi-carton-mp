@@ -328,6 +328,18 @@ App({
     return JSON.stringify(Object.assign({}, local, remote))
   },
 
+  // 整包以云端为准；订单是一单一个云端文档，由 syncOrdersFromCloud 单独同步，
+  // 整包里没有 orders，所以这里保留本地订单，避免被空值清掉
+  applyFactoryCloudFirst(localRaw, remoteRaw) {
+    let remote = {}
+    let local = {}
+    try { remote = JSON.parse(remoteRaw || '{}') || {} } catch (e) { remote = {} }
+    try { local = JSON.parse(localRaw || '{}') || {} } catch (e) { local = {} }
+    const next = Object.assign({}, remote)
+    next.orders = local.orders || []
+    return JSON.stringify(next)
+  },
+
   applyCloudPayload(payload) {
     if (!payload) return false
     this._applying = true
@@ -337,11 +349,10 @@ App({
         const localRaw = wx.getStorageSync(k)
         let next = payload[k]
         if (k === 'factory_data') {
-          next = this.mergeFactoryJSON(localRaw, payload[k])
-        } else if (k === 'product_archive') {
-          next = this.mergeCollJSON(localRaw, payload[k], 'id')
-        } else if (k === 'customer_list' || k === 'supplier_list') {
-          next = this.mergeCollJSON(localRaw, payload[k], 'name')
+          next = this.applyFactoryCloudFirst(localRaw, payload[k])
+        } else if (k === 'product_archive' || k === 'customer_list' || k === 'supplier_list') {
+          // 云端为准：直接覆盖，不再保留本机独有、也不再按更新时间合并
+          next = payload[k] || localRaw
         } else if (k === 'work_years') {
           // 工作年按年份合并：云端优先（后改的覆盖），本地独有的年份保留
           next = this.mergeWorkYearsJSON(localRaw, payload[k])
@@ -530,15 +541,11 @@ App({
       const send = () => cloudApi.call('push', this.collectPayload()).then(res => {
         // 别人先改过：先合并云端，再把这个合并结果推上去
         if (res && res.error === 'CONFLICT' && res.payload) {
+          // 云端为准：直接采用云端版本，本机这次改动作废（别再覆盖回去）
           this.applyCloudPayload(Object.assign({}, res.payload, { _updatedAt: res.updatedAt }))
-          return cloudApi.call('push', this.collectPayload()).then(r2 => {
-            if (r2 && r2.ok) {
-              this._cloudBaseAt = r2.updatedAt
-              wx.setStorageSync('sync_updated_at', r2.updatedAt)
-              this.setCloud({ lastSync: r2.updatedAt, error: '' })
-            }
-            return r2
-          })
+          this.setCloud({ lastSync: res.updatedAt, error: '' })
+          try { wx.showToast({ title: '数据已被其他人更新，已同步为最新', icon: 'none' }) } catch (e) {}
+          return { ok: true, conflict: true }
         }
         if (res && res.ok) {
           this._cloudBaseAt = res.updatedAt
@@ -702,17 +709,9 @@ App({
   },
 
   // 云端订单集合缺单时，把本地订单整体补推一次（只在云上更少时触发，每次启动最多一次）
+  // 云端为准：本机不再往云端回填订单，避免旧设备把历史单重新灌回去
   backfillOrders() {
-    const c = this.globalData.cloud
-    if (!c || !c.ready || this._backfillDone) return
-    this._backfillDone = true
-    const local = this.getAllOrders()
-    if (!local.length) return
-    cloudOrders.list({ size: 1 }).then(res => {
-      if (!res || !res.ok) return
-      if ((Number(res.total) || 0) >= local.length) return
-      return cloudOrders.migrate(local)
-    }).catch(() => {})
+    return
   },
 
   // 老数据兼容
@@ -1342,7 +1341,13 @@ App({
         changed++
       })
       if (since === 0 && !all.length) return 0
-      data.orders = Object.keys(map).map(k => map[k])
+      if (since === 0) {
+        // 全量同步：云端列表就是唯一真相，本机多出来的订单一律丢弃
+        data.orders = all.filter(o => o && o.id && o.status !== 'deleted')
+        changed = changed || 1
+      } else {
+        data.orders = Object.keys(map).map(k => map[k])
+      }
       const maxAt = all.reduce((m, o) => Math.max(m, Number(o.updatedAt) || 0), since)
       this._kvWrite('orders_sync_at', maxAt || Date.now())
       if (changed) {
@@ -1392,15 +1397,9 @@ App({
   },
 
   // 云端就绪后，把之前没推上去的单子补推一遍
+  // 补推队列已停用：云端为准，旧队列里残留的单号只会把过期数据推回去
   flushPendingPush() {
-    const c = this.globalData.cloud
-    if (!c || !c.ready) return
-    let list = []
-    try { list = this._kvRead('pending_push', []).slice(-200) } catch (e) {}
-    if (!list.length) return
-    list.forEach((id, i) => {
-      setTimeout(() => { this._doPushOrder(id, 1, true) }, i * 300)
-    })
+    try { this._kvWrite('pending_push', []) } catch (e) {}
   },
 
   pushOrderCloud(orderId, retry) {
