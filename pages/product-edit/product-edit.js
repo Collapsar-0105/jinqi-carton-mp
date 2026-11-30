@@ -169,8 +169,9 @@ Page({
       tang: obj.tang != null ? Number(obj.tang) : C.defaultTang(boxType),
       boardL: obj.boardL ? String(obj.boardL) : '',
       boardW: obj.boardW ? String(obj.boardW) : '',
-      faceL: obj.faceL ? String(obj.faceL) : '',
-      faceW: obj.faceW ? String(obj.faceW) : '',
+      // 历史彩箱没有彩面字段，打开时先带入原纸板尺寸，避免显示为空
+      faceL: obj.faceL ? String(obj.faceL) : (obj.boardL ? String(obj.boardL) : ''),
+      faceW: obj.faceW ? String(obj.faceW) : (obj.boardW ? String(obj.boardW) : ''),
       innerL: obj.innerL ? String(obj.innerL) : '',
       innerW: obj.innerW ? String(obj.innerW) : '',
       paperGram: obj.paperGram ? String(obj.paperGram) : '',
@@ -657,7 +658,9 @@ Page({
     const p = this.buildProduct()
     if (isColor) {
       const d0 = this.data
-      if (!d0.faceL || !d0.faceW) { wx.showToast({ title: '请填写彩面尺寸', icon: 'none' }); return }
+      const fl = d0.faceL || d0.boardL
+      const fw = d0.faceW || d0.boardW
+      if (!fl || !fw) { wx.showToast({ title: '请填写彩面尺寸', icon: 'none' }); return }
     }
     if (this.data.manualBoard) {
       const d = this.data

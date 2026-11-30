@@ -167,7 +167,7 @@
         <text class="bp-k">材质</text>
         <input placeholder-style="color:#555;font-weight:600" class="bp-input bp-input-sm" type="number" value="{{paperGram}}" bindinput="onFaceField" data-field="paperGram" />
         <text class="bp-unit">克</text>
-        <text class="bp-k" style="margin-left:16px;">片数</text>
+        <text class="bp-k" style="margin-left:16px;">每箱片数</text>
         <input placeholder-style="color:#555;font-weight:600" class="bp-input bp-input-sm" type="number" placeholder="2" value="{{faceQty}}" bindinput="onFaceField" data-field="faceQty" />
         <text class="bp-unit">片</text>
       </view>
