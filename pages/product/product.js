@@ -246,60 +246,52 @@ Page({
     const touch = (e.touches && e.touches[0]) || {}
     if (!Number.isFinite(index) || index < 0) return
     this._suppressTap = true
+    // 直接量当前屏幕上各标题的中心点；不重建列表，
+    // 否则长按对应的节点被替换，后续 touchmove 收不到，拖拽会完全没反应
     wx.createSelectorQuery()
       .selectAll(selector)
       .boundingClientRect(rects => {
         if (!rects || rects.length < 2) { this._suppressTap = false; return }
-        const pitch = rects[1].top - rects[0].top || 0
-        if (!pitch) { this._suppressTap = false; return }
-        this._drag = Object.assign({ kind, index, pitch, startY: touch.clientY || 0 }, extra || {})
+        const centers = rects.map(r => r.top + r.height / 2)
+        this._drag = Object.assign({
+          kind, index, centers, startY: touch.clientY || 0
+        }, extra || {})
         this.setData({ dragging: true, dragKind: kind, dragIndex: index, dragDelta: 0, dragTarget: index })
       })
       .exec()
   },
 
   onDragStart(e) {
-    // 客户层：先全部收起并重渲染，保证每个标题等高
-    this.setData({ openGroups: {}, seriesOpen: {}, subOpen: {} }, () => {
-      this.load()
-      setTimeout(() => this._beginDrag('customer', e, '.group-title'), 60)
-    })
+    this._beginDrag('customer', e, '.group-title')
   },
 
   onSeriesDragStart(e) {
-    const section = e.currentTarget.dataset.section
-    const scope = e.currentTarget.dataset.scope
-    // 收起系列下的子层，系列标题保持可见且等高
-    this.setData({ seriesOpen: {}, subOpen: {} }, () => {
-      this.load()
-      setTimeout(() => this._beginDrag('series', e, '.series-title', { section, scope }), 60)
+    this._beginDrag('series', e, '.series-title', {
+      section: e.currentTarget.dataset.section,
+      scope: e.currentTarget.dataset.scope
     })
   },
 
   onSubDragStart(e) {
-    const section = e.currentTarget.dataset.section
-    const series = e.currentTarget.dataset.series
-    const scope = e.currentTarget.dataset.scope
-    this._beginDrag('sub', e, '.sub-title', { section, series, scope })
+    this._beginDrag('sub', e, '.sub-title', {
+      section: e.currentTarget.dataset.section,
+      series: e.currentTarget.dataset.series,
+      scope: e.currentTarget.dataset.scope
+    })
   },
 
   onDragMove(e) {
     const d = this._drag
     if (!d) return
     const y = (e.touches && e.touches[0] && e.touches[0].clientY) || 0
-    const delta = y - d.startY
-    let max = this.data.sections.length - 1
-    if (d.kind === 'series') {
-      const sec = (this.data.sections || []).find(s => s.key === d.section)
-      max = ((sec && sec.series) || []).length - 1
-    } else if (d.kind === 'sub') {
-      const sec = (this.data.sections || []).find(s => s.key === d.section)
-      const ser = sec && (sec.series || []).find(x => x.key === d.series)
-      max = ((ser && ser.subs) || []).length - 1
-    }
-    let target = Math.round(d.index + delta / d.pitch)
-    target = Math.max(0, Math.min(max, target))
-    this.setData({ dragDelta: delta, dragTarget: target })
+    // 落点 = 离手指最近的那个标题
+    let target = d.index
+    let best = Infinity
+    d.centers.forEach((c, i) => {
+      const dist = Math.abs(y - c)
+      if (dist < best) { best = dist; target = i }
+    })
+    this.setData({ dragDelta: y - d.startY, dragTarget: target })
   },
 
   onDragEnd() {

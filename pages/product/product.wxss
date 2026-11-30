@@ -238,3 +238,10 @@
 .fs-1 .sub-title { top: 91px; }
 .fs-2 .series-title { top: 54px; }
 .fs-2 .sub-title { top: 100px; }
+
+/* 拖拽中的标题脱离吸顶定位，跟着手指走 */
+.group-title.dragging,
+.series-title.dragging,
+.sub-title.dragging {
+  position: relative;
+}
