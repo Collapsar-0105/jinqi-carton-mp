@@ -59,7 +59,7 @@
               data-key="{{ser.key}}"
               data-index="{{sidx}}"
               data-section="{{sec.key}}"
-              data-scope="{{ser.scope}}">
+              data-scope="{{sec.title}}">
           <text class="series-arrow">{{ser.collapsed ? '▶' : '▼'}}</text>
           <text class="series-name">{{ser.title}}</text>
           <text class="series-count">{{ser.count}} 款</text>
