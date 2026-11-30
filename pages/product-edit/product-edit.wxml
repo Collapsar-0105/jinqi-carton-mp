@@ -141,17 +141,48 @@
     </view>
 
     <view class="board-panel">
-      <view class="bp-title">纸板尺寸<text class="bp-reset" bindtap="recomputeForce">按公式重算</text></view>
-      <view class="bp-row">
-        <text class="bp-k">纸板长</text>
-        <input placeholder-style="color:#555;font-weight:600" class="bp-input" type="number" value="{{boardL}}" bindinput="onBoard" data-field="boardL" />
-        <text class="bp-unit">mm</text>
+      <view class="bp-title">{{crafts[craftIndex] === '彩箱' ? '彩面 / 瓦纸尺寸' : '纸板尺寸'}}<text wx:if="{{crafts[craftIndex] !== '彩箱'}}" class="bp-reset" bindtap="recomputeForce">按公式重算</text></view>
+      <!-- 彩箱：彩面尺寸 / 瓦纸尺寸 两列；其他工艺沿用纸板长宽 -->
+      <view wx:if="{{crafts[craftIndex] === '彩箱'}}" class="bp-grid">
+        <view class="bp-col">
+          <text class="bp-k2">彩面尺寸</text>
+          <view class="bp-pair">
+            <input placeholder-style="color:#555;font-weight:600" class="bp-input bp-input-sm" type="number" placeholder="长" value="{{faceL}}" bindinput="onFaceField" data-field="faceL" />
+            <text class="bp-unit">×</text>
+            <input placeholder-style="color:#555;font-weight:600" class="bp-input bp-input-sm" type="number" placeholder="宽" value="{{faceW}}" bindinput="onFaceField" data-field="faceW" />
+            <text class="bp-unit">mm</text>
+          </view>
+        </view>
+        <view class="bp-col">
+          <text class="bp-k2">瓦纸尺寸</text>
+          <view class="bp-pair">
+            <input placeholder-style="color:#555;font-weight:600" class="bp-input bp-input-sm" type="number" placeholder="长" value="{{innerL}}" bindinput="onFaceField" data-field="innerL" />
+            <text class="bp-unit">×</text>
+            <input placeholder-style="color:#555;font-weight:600" class="bp-input bp-input-sm" type="number" placeholder="宽" value="{{innerW}}" bindinput="onFaceField" data-field="innerW" />
+            <text class="bp-unit">mm</text>
+          </view>
+        </view>
       </view>
-      <view class="bp-row">
-        <text class="bp-k">纸板宽</text>
-        <input placeholder-style="color:#555;font-weight:600" class="bp-input" type="number" value="{{boardW}}" bindinput="onBoard" data-field="boardW" />
-        <text class="bp-unit">mm</text>
+      <view wx:if="{{crafts[craftIndex] === '彩箱'}}" class="bp-row">
+        <text class="bp-k">材质</text>
+        <input placeholder-style="color:#555;font-weight:600" class="bp-input bp-input-sm" type="number" value="{{paperGram}}" bindinput="onFaceField" data-field="paperGram" />
+        <text class="bp-unit">克</text>
+        <text class="bp-k" style="margin-left:16px;">片数</text>
+        <input placeholder-style="color:#555;font-weight:600" class="bp-input bp-input-sm" type="number" placeholder="2" value="{{faceQty}}" bindinput="onFaceField" data-field="faceQty" />
+        <text class="bp-unit">片</text>
       </view>
+      <block wx:else>
+        <view class="bp-row">
+          <text class="bp-k">纸板长</text>
+          <input placeholder-style="color:#555;font-weight:600" class="bp-input" type="number" value="{{boardL}}" bindinput="onBoard" data-field="boardL" />
+          <text class="bp-unit">mm</text>
+        </view>
+        <view class="bp-row">
+          <text class="bp-k">纸板宽</text>
+          <input placeholder-style="color:#555;font-weight:600" class="bp-input" type="number" value="{{boardW}}" bindinput="onBoard" data-field="boardW" />
+          <text class="bp-unit">mm</text>
+        </view>
+      </block>
       <view wx:if="{{manualBoard}}" class="bp-row">
         <text class="bp-k">压线</text>
         <picker mode="selector" range="{{creaseOptions}}" value="{{creaseIndex}}" bindchange="onCrease">
@@ -162,23 +193,37 @@
         <text class="bp-k">压线位置</text>
         <input placeholder-style="color:#555;font-weight:600" class="input flex-1" value="{{creaseValue}}" bindinput="onCreaseValue" />
       </view>
-      <view wx:if="{{boxTypes[boxTypeIndex] !== '连体'}}" class="bp-row">
+      <view wx:if="{{boxTypes[boxTypeIndex] !== '连体' && crafts[craftIndex] !== '彩箱'}}" class="bp-row">
         <text class="bp-k">箱舌</text>
         <input placeholder-style="color:#555;font-weight:600" class="bp-input" type="number" value="{{tang}}" bindinput="onTang" />
         <text class="bp-unit">mm</text>
       </view>
-      <view class="bp-row">
+      <view wx:if="{{crafts[craftIndex] !== '彩箱'}}" class="bp-row">
         <text class="bp-k">楞型</text>
         <text class="bp-v">{{flutes[fluteIndex]}}</text>
       </view>
-      <view wx:if="{{boxTypes[boxTypeIndex] !== '连体'}}" class="bp-row">
+      <view wx:if="{{boxTypes[boxTypeIndex] !== '连体' && crafts[craftIndex] !== '彩箱'}}" class="bp-row">
         <text class="bp-k">成型方式</text>
         <text class="bp-v {{twoPiece ? 'c-red text-bold' : ''}}">{{twoPiece ? '两片成型' : '一片成型'}}</text>
       </view>
 
       <view class="bp-title bp-sub">附加纸板<text class="bp-reset" bindtap="addBoard">+ 添加纸板</text></view>
       <block wx:for="{{boards}}" wx:key="index">
-        <view class="bp-row">
+        <view wx:if="{{crafts[craftIndex] === '彩箱'}}" class="bp-row">
+          <text class="bp-k">{{boardNames[index]}}</text>
+          <input placeholder-style="color:#555;font-weight:600" class="bp-input bp-input-sm" type="number" placeholder="彩面长" value="{{item.L}}" bindinput="onBoardField" data-index="{{index}}" data-field="L" />
+          <text class="bp-unit">×</text>
+          <input placeholder-style="color:#555;font-weight:600" class="bp-input bp-input-sm" type="number" placeholder="彩面宽" value="{{item.W}}" bindinput="onBoardField" data-index="{{index}}" data-field="W" />
+          <input placeholder-style="color:#555;font-weight:600" class="bp-input bp-input-sm" type="number" placeholder="片" value="{{item.qty}}" bindinput="onBoardField" data-index="{{index}}" data-field="qty" />
+          <text class="del" bindtap="removeBoard" data-index="{{index}}">✕</text>
+        </view>
+        <view wx:if="{{crafts[craftIndex] === '彩箱'}}" class="bp-row">
+          <text class="bp-k">瓦纸</text>
+          <input placeholder-style="color:#555;font-weight:600" class="bp-input bp-input-sm" type="number" placeholder="瓦纸长" value="{{item.innerL}}" bindinput="onBoardField" data-index="{{index}}" data-field="innerL" />
+          <text class="bp-unit">×</text>
+          <input placeholder-style="color:#555;font-weight:600" class="bp-input bp-input-sm" type="number" placeholder="瓦纸宽" value="{{item.innerW}}" bindinput="onBoardField" data-index="{{index}}" data-field="innerW" />
+        </view>
+        <view wx:else class="bp-row">
           <text class="bp-k">{{boardNames[index]}}</text>
           <input placeholder-style="color:#555;font-weight:600" class="bp-input bp-input-sm" type="number" placeholder="长" value="{{item.L}}" bindinput="onBoardField" data-index="{{index}}" data-field="L" />
           <text class="bp-unit">×</text>

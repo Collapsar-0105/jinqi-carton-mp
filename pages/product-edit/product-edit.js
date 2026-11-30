@@ -36,6 +36,13 @@ Page({
     tang: 48,
     boardL: '',
     boardW: '',
+    // 彩箱专用：彩面尺寸 / 瓦纸尺寸 / 材质克重 / 每片彩面数量
+    faceL: '',
+    faceW: '',
+    innerL: '',
+    innerW: '',
+    paperGram: '',
+    faceQty: '2',
     boardManual: false,
     formulaText: '',
     twoPiece: false,
@@ -147,7 +154,8 @@ Page({
       boxTypeIndex,
       manualBoard: C.MANUAL_BOARD_TYPES.indexOf(boxType) >= 0,
       boards: C.arr(obj.boards).map(b => ({
-        L: String(b.L || ''), W: String(b.W || ''), qty: String(b.qty || '1'),
+        L: String(b.L || ''), W: String(b.W || ''), qty: String(b.qty || '2'),
+        innerL: String(b.innerL || ''), innerW: String(b.innerW || ''),
         crease: b.crease || '', creaseValue: b.creaseValue || '',
         creaseIndex: Math.max(0, C.CREASES.indexOf(b.crease || '不填'))
       })),
@@ -161,6 +169,12 @@ Page({
       tang: obj.tang != null ? Number(obj.tang) : C.defaultTang(boxType),
       boardL: obj.boardL ? String(obj.boardL) : '',
       boardW: obj.boardW ? String(obj.boardW) : '',
+      faceL: obj.faceL ? String(obj.faceL) : '',
+      faceW: obj.faceW ? String(obj.faceW) : '',
+      innerL: obj.innerL ? String(obj.innerL) : '',
+      innerW: obj.innerW ? String(obj.innerW) : '',
+      paperGram: obj.paperGram ? String(obj.paperGram) : '',
+      faceQty: obj.faceQty ? String(obj.faceQty) : '2',
       boardManual: false,
     formulaText: '',
       // 连体箱的片数由工艺定：草箱 1大1小（一片）、彩箱 2大1小（两片）；
@@ -426,7 +440,11 @@ Page({
   },
 
   addBoard() {
-    const boards = (this.data.boards || []).concat([{ L: '', W: '', qty: '1', crease: '', creaseIndex: 0 }])
+    const boards = (this.data.boards || []).concat([{
+      L: '', W: '', qty: '2',
+      innerL: '', innerW: '',
+      crease: '', creaseIndex: 0
+    }])
     this.setData({ boards }, () => { this.syncBoardNames(boards); this.refreshBoardLimit() })
   },
 
@@ -456,6 +474,16 @@ Page({
       if ((Number(b && b.L) || 0) > limit) over.push((this.data.boardNames || [])[i] || ('附加纸板' + (i + 1)))
     })
     this.setData({ boardLimit: limit, overBoardText: over.join('、') })
+  },
+
+  // 彩箱：彩面尺寸同步到 paper 字段（boardL/boardW），生产端沿用原字段
+  onFaceField(e) {
+    const field = e.currentTarget.dataset.field
+    const v = e.detail.value
+    const patch = { [field]: v, boardManual: true }
+    if (field === 'faceL') patch.boardL = v
+    if (field === 'faceW') patch.boardW = v
+    this.setData(patch)
   },
 
   onBoard(e) {
@@ -597,10 +625,12 @@ Page({
         qty: parseInt(x.qty) || 0
       })),
       stockItem: !!d.stockItem,
-      boards: C.arr(d.boards).filter(b => b && (b.L || b.W)).map(b => ({
+      boards: C.arr(d.boards).filter(b => b && (b.L || b.W || b.innerL || b.innerW)).map(b => ({
         L: Number(b.L) || 0,
         W: Number(b.W) || 0,
-        qty: Number(b.qty) || 1,
+        qty: Math.max(2, Number(b.qty) || 2),
+        innerL: Number(b.innerL) || 0,
+        innerW: Number(b.innerW) || 0,
         crease: b.crease || '',
         creaseValue: b.crease ? String(b.creaseValue || '').trim() : ''
       })),
@@ -614,8 +644,9 @@ Page({
   },
 
   save() {
-    // 保存前按公式兜底重算，避免刚输入完就点保存时纸板尺寸还是旧值
-    if (!this.data.manualBoard && !this.data.boardManual) {
+    const isColor = this.data.crafts[this.data.craftIndex] === '彩箱'
+    // 彩箱用的是彩面/瓦纸尺寸，不按箱型公式推算
+    if (!isColor && !this.data.manualBoard && !this.data.boardManual) {
       const r = C.calcBoard(this.data.sizeL, this.data.sizeW, this.data.sizeH, this.data.tang, this.data.craft)
       this.setData({
         boardL: r.length ? String(r.length) : '',
@@ -624,6 +655,10 @@ Page({
       })
     }
     const p = this.buildProduct()
+    if (isColor) {
+      const d0 = this.data
+      if (!d0.faceL || !d0.faceW) { wx.showToast({ title: '请填写彩面尺寸', icon: 'none' }); return }
+    }
     if (this.data.manualBoard) {
       const d = this.data
       if (!d.boardL || !d.boardW) {
