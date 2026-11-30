@@ -30,8 +30,8 @@
   </view>
 
   <block wx:for="{{sections}}" wx:key="key" wx:for-item="sec">
-    <view class="group-title {{dragging && index === dragIndex ? 'dragging' : ''}} {{dragging && index === dragTarget && index !== dragIndex ? 'drop-target' : ''}}"
-          style="{{dragging && index === dragIndex ? 'transform: translateY(' + dragDelta + 'px);' : ''}}"
+    <view class="group-title {{dragging && dragKind === 'customer' && index === dragIndex ? 'dragging' : ''}} {{dragging && dragKind === 'customer' && index === dragTarget && index !== dragIndex ? 'drop-target' : ''}}"
+          style="{{dragging && dragKind === 'customer' && index === dragIndex ? 'transform: translateY(' + dragDelta + 'px);' : ''}}"
           bindtap="toggleGroup"
           bindlongpress="onDragStart"
           bindtouchmove="onDragMove"
@@ -45,8 +45,19 @@
     </view>
 
     <block wx:if="{{!sec.collapsed}}">
-      <block wx:for="{{sec.series}}" wx:key="key" wx:for-item="ser">
-        <view wx:if="{{ser.title}}" class="series-title" bindtap="toggleSeriesGroup" data-key="{{ser.key}}">
+      <block wx:for="{{sec.series}}" wx:key="key" wx:for-item="ser" wx:for-index="sidx">
+        <view wx:if="{{ser.title}}"
+              class="series-title {{dragging && dragKind === 'series' && sidx === dragIndex ? 'dragging' : ''}} {{dragging && dragKind === 'series' && sidx === dragTarget && sidx !== dragIndex ? 'drop-target' : ''}}"
+              style="{{dragging && dragKind === 'series' && sidx === dragIndex ? 'transform: translateY(' + dragDelta + 'px);' : ''}}"
+              bindtap="toggleSeriesGroup"
+              bindlongpress="onSeriesDragStart"
+              bindtouchmove="onDragMove"
+              bindtouchend="onDragEnd"
+              bindtouchcancel="onDragEnd"
+              data-key="{{ser.key}}"
+              data-index="{{sidx}}"
+              data-section="{{sec.key}}"
+              data-scope="{{ser.scope}}">
           <text class="series-arrow">{{ser.collapsed ? '▶' : '▼'}}</text>
           <text class="series-name">{{ser.title}}</text>
           <text class="series-count">{{ser.count}} 款</text>
@@ -55,8 +66,19 @@
         <block wx:if="{{!ser.collapsed}}">
           <!-- 许昌恒尔：系列下再按 '-' 后段分一层 -->
           <block wx:if="{{ser.subs}}">
-            <block wx:for="{{ser.subs}}" wx:key="key" wx:for-item="sub">
-              <view class="sub-title" bindtap="toggleSubGroup" data-key="{{sub.key}}">
+            <block wx:for="{{ser.subs}}" wx:key="key" wx:for-item="sub" wx:for-index="subidx">
+              <view class="sub-title {{dragging && dragKind === 'sub' && subidx === dragIndex ? 'dragging' : ''}} {{dragging && dragKind === 'sub' && subidx === dragTarget && subidx !== dragIndex ? 'drop-target' : ''}}"
+                    style="{{dragging && dragKind === 'sub' && subidx === dragIndex ? 'transform: translateY(' + dragDelta + 'px);' : ''}}"
+                    bindtap="toggleSubGroup"
+                    bindlongpress="onSubDragStart"
+                    bindtouchmove="onDragMove"
+                    bindtouchend="onDragEnd"
+                    bindtouchcancel="onDragEnd"
+                    data-key="{{sub.key}}"
+                    data-index="{{subidx}}"
+                    data-section="{{sec.key}}"
+                    data-series="{{ser.key}}"
+                    data-scope="{{ser.scope}}">
                 <text class="sub-arrow">{{sub.collapsed ? '▶' : '▼'}}</text>
                 <text class="sub-name">{{sub.title}}</text>
                 <text class="sub-count">{{sub.count}} 款</text>

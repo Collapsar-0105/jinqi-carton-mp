@@ -21,6 +21,7 @@ Page({
     seriesOpen: {},
     subOpen: {},
     dragging: false,
+    dragKind: '',
     dragIndex: -1,
     dragDelta: 0,
     dragTarget: -1
@@ -91,7 +92,28 @@ Page({
     const searching = !!String(this.data.keyword || '').trim()
 
     // 一组产品按系列再分组：有系列的在前（按名称），没系列的放最后
-    const splitSeries = (items, prefix, splitSub) => {
+    // 手动排序的保存顺序（本机）：
+    //   product_series_order: { 客户名: [系列标题...] }
+    //   product_sub_order:    { 客户名|系列标题: [二级标题...] }
+    const seriesOrderMap = wx.getStorageSync('product_series_order') || {}
+    const subOrderMap = wx.getStorageSync('product_sub_order') || {}
+    const sortBySaved = (arr, saved, nameOf) => {
+      if (!saved || !saved.length) return arr
+      const pos = {}
+      saved.forEach((n, i) => { pos[n] = i })
+      return arr.slice().sort((a, b) => {
+        const ia = pos[nameOf(a)]
+        const ib = pos[nameOf(b)]
+        const ha = ia === undefined
+        const hb = ib === undefined
+        if (ha && hb) return 0
+        if (ha) return 1
+        if (hb) return -1
+        return ia - ib
+      })
+    }
+
+    const splitSeries = (items, prefix, splitSub, scopeName) => {
       // 许昌恒尔按 '-' 前段归组；其他客户用完整系列
       const keyOf = p => {
         const str = String(p.series || '')
@@ -110,11 +132,12 @@ Page({
         if (!a !== !b) return a ? -1 : 1
         return String(a).localeCompare(String(b), 'zh-Hans-CN')
       })
-      return order.map(s => {
+      const built = order.map(s => {
         const key = prefix + '|s:' + s
         const group = map[s]
+        const scope = scopeName + '|' + (s || '')
         if (!splitSub) {
-          return { title: s || '【散单】', key, items: group, count: group.length, collapsed: searching ? false : !seriesOpen[key] }
+          return { title: s || '【散单】', scope, key, items: group, count: group.length, collapsed: searching ? false : !seriesOpen[key] }
         }
         // 第二层：'-' 后段
         const smap = {}
@@ -130,7 +153,7 @@ Page({
           if (!a !== !b) return a ? -1 : 1
           return String(a).localeCompare(String(b), 'zh-Hans-CN')
         })
-        const subs = sorder.map(sub => {
+        let subs = sorder.map(sub => {
           const skey = key + '|sub:' + sub
           return {
             title: sub || '【未分类】',
@@ -140,12 +163,16 @@ Page({
             collapsed: searching ? false : !subOpen[skey]
           }
         })
-        // 整组都没有 '-' 时不插子层（用拆分前的原值判断，别用已经兜底过的标题）
+        // 整组都没有 '-' 时不插子层（用拆分前的原值判断）
         if (sorder.length === 1 && !sorder[0]) {
-          return { title: s || '【散单】', key, items: group, count: group.length, collapsed: searching ? false : !seriesOpen[key] }
+          return { title: s || '【散单】', scope, key, items: group, count: group.length, collapsed: searching ? false : !seriesOpen[key] }
         }
-        return { title: s || '【散单】', key, count: group.length, collapsed: searching ? false : !seriesOpen[key], subs }
+        // 二级分类按手动保存的顺序排
+        subs = sortBySaved(subs, subOrderMap[scopeName + '|' + (s || '')], x => x.title)
+        return { title: s || '【散单】', scope, key, count: group.length, collapsed: searching ? false : !seriesOpen[key], subs }
       })
+      // 系列按手动保存的顺序排
+      return sortBySaved(built, seriesOrderMap[scopeName], x => x.title)
     }
 
     let sections = []
@@ -169,12 +196,12 @@ Page({
         const items = list.filter(p => (p.customers || []).indexOf(name) > -1)
         if (items.length) {
           used[name] = true
-          sections.push({ title: name, key: 'c:' + name, series: splitSeries(items, 'c:' + name, name === SPLIT_CUSTOMER) })
+          sections.push({ title: name, key: 'c:' + name, series: splitSeries(items, 'c:' + name, name === SPLIT_CUSTOMER, name) })
         }
       })
       const orphans = list.filter(p => !p.customers || p.customers.length === 0 ||
         p.customers.every(c => !used[c]))
-      if (orphans.length) sections.push({ title: '未挂客户', key: 'none', series: splitSeries(orphans, 'none') })
+      if (orphans.length) sections.push({ title: '未挂客户', key: 'none', series: splitSeries(orphans, 'none', false, '未挂客户') })
     } else {
       const keyOf = groupIndex === 1
         ? (p => p.craft || '草箱')
@@ -212,28 +239,47 @@ Page({
     this.setData({ sortIndex: Number(e.detail.value) }, () => this.load())
   },
 
-  // ===== 客户大标题：长按拖拽排序 =====
-  onDragStart(e) {
+  // ===== 长按拖拽排序：客户 / 系列 / 二级分类 =====
+  _beginDrag(kind, e, selector, extra) {
     const index = Number(e.currentTarget.dataset.index)
     const touch = (e.touches && e.touches[0]) || {}
     if (!Number.isFinite(index) || index < 0) return
     this._suppressTap = true
-    // 拖拽时先全部收起并重新渲染，保证每个标题等高，位移计算才准
+    wx.createSelectorQuery()
+      .selectAll(selector)
+      .boundingClientRect(rects => {
+        if (!rects || rects.length < 2) { this._suppressTap = false; return }
+        const pitch = rects[1].top - rects[0].top || 0
+        if (!pitch) { this._suppressTap = false; return }
+        this._drag = Object.assign({ kind, index, pitch, startY: touch.clientY || 0 }, extra || {})
+        this.setData({ dragging: true, dragKind: kind, dragIndex: index, dragDelta: 0, dragTarget: index })
+      })
+      .exec()
+  },
+
+  onDragStart(e) {
+    // 客户层：先全部收起并重渲染，保证每个标题等高
     this.setData({ openGroups: {}, seriesOpen: {}, subOpen: {} }, () => {
       this.load()
-      setTimeout(() => {
-        wx.createSelectorQuery()
-          .selectAll('.group-title')
-          .boundingClientRect(rects => {
-            if (!rects || rects.length < 2) { this._suppressTap = false; return }
-            const pitch = rects[1].top - rects[0].top || 0
-            if (!pitch) { this._suppressTap = false; return }
-            this._drag = { index, pitch, startY: touch.clientY || 0 }
-            this.setData({ dragging: true, dragIndex: index, dragDelta: 0, dragTarget: index })
-          })
-          .exec()
-      }, 60)
+      setTimeout(() => this._beginDrag('customer', e, '.group-title'), 60)
     })
+  },
+
+  onSeriesDragStart(e) {
+    const section = e.currentTarget.dataset.section
+    const scope = e.currentTarget.dataset.scope
+    // 收起系列下的子层，系列标题保持可见且等高
+    this.setData({ seriesOpen: {}, subOpen: {} }, () => {
+      this.load()
+      setTimeout(() => this._beginDrag('series', e, '.series-title', { section, scope }), 60)
+    })
+  },
+
+  onSubDragStart(e) {
+    const section = e.currentTarget.dataset.section
+    const series = e.currentTarget.dataset.series
+    const scope = e.currentTarget.dataset.scope
+    this._beginDrag('sub', e, '.sub-title', { section, series, scope })
   },
 
   onDragMove(e) {
@@ -241,8 +287,17 @@ Page({
     if (!d) return
     const y = (e.touches && e.touches[0] && e.touches[0].clientY) || 0
     const delta = y - d.startY
+    let max = this.data.sections.length - 1
+    if (d.kind === 'series') {
+      const sec = (this.data.sections || []).find(s => s.key === d.section)
+      max = ((sec && sec.series) || []).length - 1
+    } else if (d.kind === 'sub') {
+      const sec = (this.data.sections || []).find(s => s.key === d.section)
+      const ser = sec && (sec.series || []).find(x => x.key === d.series)
+      max = ((ser && ser.subs) || []).length - 1
+    }
     let target = Math.round(d.index + delta / d.pitch)
-    target = Math.max(0, Math.min(this.data.sections.length - 1, target))
+    target = Math.max(0, Math.min(max, target))
     this.setData({ dragDelta: delta, dragTarget: target })
   },
 
@@ -250,14 +305,36 @@ Page({
     const d = this._drag
     if (!d) { this._suppressTap = false; return }
     const target = this.data.dragTarget
-    const arr = this.data.sections.slice()
-    const moved = arr.splice(d.index, 1)[0]
-    arr.splice(target, 0, moved)
     this._drag = null
-    // 只保存客户组（c: 开头）；落位后写本机，下次进来保持这个顺序
-    const keys = arr.filter(s => String(s.key).indexOf('c:') === 0).map(s => String(s.key).slice(2))
-    try { wx.setStorageSync('product_customer_order', keys) } catch (e) {}
-    this.setData({ dragging: false, dragIndex: -1, dragDelta: 0, dragTarget: -1 }, () => this.load())
+    if (d.kind === 'customer') {
+      const arr = this.data.sections.slice()
+      const moved = arr.splice(d.index, 1)[0]
+      arr.splice(target, 0, moved)
+      const keys = arr.filter(s => String(s.key).indexOf('c:') === 0).map(s => String(s.key).slice(2))
+      try { wx.setStorageSync('product_customer_order', keys) } catch (e) {}
+    } else if (d.kind === 'series') {
+      const sec = (this.data.sections || []).find(s => s.key === d.section)
+      if (sec) {
+        const arr = (sec.series || []).slice()
+        const moved = arr.splice(d.index, 1)[0]
+        arr.splice(target, 0, moved)
+        const saved = wx.getStorageSync('product_series_order') || {}
+        saved[d.scope] = arr.map(x => x.title)
+        try { wx.setStorageSync('product_series_order', saved) } catch (e) {}
+      }
+    } else if (d.kind === 'sub') {
+      const sec = (this.data.sections || []).find(s => s.key === d.section)
+      const ser = sec && (sec.series || []).find(x => x.key === d.series)
+      if (ser) {
+        const arr = (ser.subs || []).slice()
+        const moved = arr.splice(d.index, 1)[0]
+        arr.splice(target, 0, moved)
+        const saved = wx.getStorageSync('product_sub_order') || {}
+        saved[d.scope] = arr.map(x => x.title)
+        try { wx.setStorageSync('product_sub_order', saved) } catch (e) {}
+      }
+    }
+    this.setData({ dragging: false, dragKind: '', dragIndex: -1, dragDelta: 0, dragTarget: -1 }, () => this.load())
     setTimeout(() => { this._suppressTap = false }, 300)
   },
 
