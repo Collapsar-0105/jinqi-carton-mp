@@ -118,12 +118,12 @@
       </picker>
     </view>
 
-    <view wx:if="{{boxTypes[boxTypeIndex] === '柱'}}" class="field half">
+    <view wx:if="{{boxTypes[boxTypeIndex] === '柱' || boxTypes[boxTypeIndex] === '上下片'}}" class="field half">
       <text class="label">一出（一张纸板出几个）</text>
       <input placeholder-style="color:#555;font-weight:600" class="input" type="number" placeholder="如 4" value="{{perSheet}}" bindinput="onField" data-field="perSheet" />
     </view>
 
-    <view wx:if="{{boxTypes[boxTypeIndex] !== '柱'}}" class="field half">
+    <view wx:if="{{boxTypes[boxTypeIndex] !== '柱' && boxTypes[boxTypeIndex] !== '上下片'}}" class="field half">
       <text class="label">楞型</text>
       <picker mode="selector" range="{{flutes}}" value="{{fluteIndex}}" bindchange="onFlute">
         <view class="input picker-value">
@@ -147,7 +147,7 @@
     </view>
 
     <view class="board-panel">
-      <view class="bp-title">{{crafts[craftIndex] === '彩箱' ? '彩面 / 瓦纸尺寸' : '纸板尺寸'}}<text wx:if="{{crafts[craftIndex] !== '彩箱'}}" class="bp-reset" bindtap="recomputeForce">按公式重算</text></view>
+      <view class="bp-title">{{boxTypes[boxTypeIndex] === '上下片' ? '上片 / 下片尺寸' : (crafts[craftIndex] === '彩箱' ? '彩面 / 瓦纸尺寸' : '纸板尺寸')}}<text wx:if="{{crafts[craftIndex] !== '彩箱'}}" class="bp-reset" bindtap="recomputeForce">按公式重算</text></view>
       <!-- 彩箱：彩面尺寸 / 瓦纸尺寸 两列；其他工艺沿用纸板长宽 -->
       <view wx:if="{{crafts[craftIndex] === '彩箱'}}" class="bp-grid">
         <view class="bp-col">
@@ -208,7 +208,7 @@
         <text class="bp-k">楞型</text>
         <text class="bp-v">{{flutes[fluteIndex]}}</text>
       </view>
-      <view wx:if="{{boxTypes[boxTypeIndex] !== '连体' && boxTypes[boxTypeIndex] !== '柱' && crafts[craftIndex] !== '彩箱'}}" class="bp-row">
+      <view wx:if="{{boxTypes[boxTypeIndex] !== '连体' && boxTypes[boxTypeIndex] !== '柱' && boxTypes[boxTypeIndex] !== '上下片' && crafts[craftIndex] !== '彩箱'}}" class="bp-row">
         <text class="bp-k">成型方式</text>
         <text class="bp-v {{twoPiece ? 'c-red text-bold' : ''}}">{{twoPiece ? '两片成型' : '一片成型'}}</text>
       </view>

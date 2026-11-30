@@ -1,10 +1,10 @@
 // 版本号：每次发版改这里
-const APP_VERSION = '1.9.165'
+const APP_VERSION = '1.9.166'
 
 // 公共常量与小工具
 
 // 箱型（按本厂常用程度排序）
-const BOX_TYPES = ['普通方箱', '水箱', '梯形箱', '连体', '包盖', '小盒', '异型箱', '柱']
+const BOX_TYPES = ['普通方箱', '水箱', '梯形箱', '连体', '包盖', '小盒', '异型箱', '柱', '上下片']
 
 // 需要模切的箱型
 const DIE_CUT_BOX_TYPES = ['梯形箱', '连体', '包盖', '异型箱', '小盒']
@@ -92,7 +92,7 @@ function defaultFlute(boxType) {
 }
 
 // 这些箱型不按纸箱尺寸推算纸板：纸板尺寸一律手动填写，纸箱尺寸栏隐藏
-const MANUAL_BOARD_TYPES = ['梯形箱', '连体', '异型箱', '柱']
+const MANUAL_BOARD_TYPES = ['梯形箱', '连体', '异型箱', '柱', '上下片']
 
 // 纸板尺寸计算
 // 一片：长 = (长 + 宽) × 2 + 箱舌；宽 = 宽 + 高 + 4
@@ -122,10 +122,11 @@ function arr(v) {
 // 只有一张纸板：还是叫「纸板尺寸」，不额外起名
 // 两张纸板：主纸板 = 大板，第 2 张 = 小板
 // 三张及以上：主纸板 = 大板，第 2 张 = 小板，第 3 张起 = 附加纸板A、附加纸板B…
-function boardNames(count) {
+function boardNames(count, boxType) {
   const n = Number(count) || 0
   if (n <= 1) return []
-  const names = ['大板', '小板']
+  // 上下片：主纸板叫上片，第一张附加纸板叫下片
+  const names = boxType === '上下片' ? ['上片', '下片'] : ['大板', '小板']
   // 从第 3 张开始用字母：附加纸板A、附加纸板B…
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
   for (let i = 2; i < n; i++) {
@@ -149,7 +150,7 @@ function boardNameAt(index, count) {
 function boardSpecs(item) {
   const src = item || {}
   const extra = (src.boards || []).filter(b => b && (b.L || b.W))
-  const names = boardNames(1 + extra.length)
+  const names = boardNames(1 + extra.length, src.boxType)
   const list = []
   // 主纸板：两片成型时每个箱子用 2 张
   list.push({
@@ -181,7 +182,7 @@ function boardNeedQty(item, key) {
   const spec = key ? specs.filter(s => s.key === key)[0] : specs[0]
   if (!spec) return 0
   // 柱：一张纸板能出 N 个（一出 N），张数 = 订单数量 / N 向上取整 + 2
-  if (src.boxType === '柱') {
+  if (src.boxType === '柱' || src.boxType === '上下片') {
     const per = Math.max(1, Number(src.perSheet) || 1)
     const base = Math.ceil(orderQty / per)
     return (spec.key === 'main' ? base : base * (Number(spec.qty) || 1)) + 2
@@ -204,7 +205,7 @@ function boardLines(item, withQty, withCrease) {
   if (src.sizeH) main.push(Number(src.sizeH) || 0)
   // 有效纸板总数（主纸板 + 附加纸板），决定用不用「大板/小板」这套叫法
   const extra = (src.boards || []).filter(b => b && (b.L || b.W))
-  const names = boardNames(1 + extra.length)
+  const names = boardNames(1 + extra.length, src.boxType)
   const specs = boardSpecs(src)
   const qtyText = s => withQty ? ('，需 ' + boardNeedQty(src, s.key) + ' 张') : ''
   // 压线单独一行：内压线：170+650+235+220+405（只选了类型没填位置时就是「内压线：」）

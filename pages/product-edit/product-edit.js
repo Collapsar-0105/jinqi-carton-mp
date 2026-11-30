@@ -370,9 +370,15 @@ Page({
 
     // 连体箱默认带一块小板：草箱 1大1小、彩箱 2大1小
     const isLianTi = boxType === '连体'
-    const nextBoards = (isLianTi && C.arr(this.data.boards).length === 0)
-      ? [{ L: '', W: '', qty: '1', crease: '', creaseIndex: 0 }]
-      : this.data.boards
+    // 上下片默认两片：上片（主纸板）+ 下片（一张附加纸板）
+    const isUD = boxType === '上下片'
+    const nextBoards = isUD
+      ? (C.arr(this.data.boards).length
+        ? this.data.boards
+        : [{ L: '', W: '', qty: '1', innerL: '', innerW: '', crease: '', creaseIndex: 0 }])
+      : ((isLianTi && C.arr(this.data.boards).length === 0)
+        ? [{ L: '', W: '', qty: '1', crease: '', creaseIndex: 0 }]
+        : this.data.boards)
 
     this.setData({
       boxTypeIndex,
@@ -427,7 +433,7 @@ Page({
   syncBoardNames(boards) {
     const list = boards || []
     // 附加纸板的名字从第 2 张算起，所以总张数 = 1(主) + 附加数
-    const all = C.boardNames(1 + list.length)
+    const all = C.boardNames(1 + list.length, this.data.boxTypes[this.data.boxTypeIndex])
     this.setData({ boardNames: all.slice(1) })
   },
 
