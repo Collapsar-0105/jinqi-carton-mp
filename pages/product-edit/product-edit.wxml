@@ -133,7 +133,7 @@
       </picker>
     </view>
 
-    <view wx:if="{{!manualBoard}}" class="field">
+    <view wx:if="{{!manualBoard || boxTypes[boxTypeIndex] === '柱'}}" class="field">
       <text class="label">纸箱制作尺寸（mm）</text>
       <view class="flex-row gap-8">
         <input placeholder-style="color:#555;font-weight:600" class="input flex-1" type="number" placeholder="长" value="{{sizeL}}" bindinput="onSize" data-field="sizeL" />
