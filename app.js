@@ -5,7 +5,8 @@ const C = require('./utils/constants.js')
 
 const SYNC_KEYS = [
   'factory_data', 'product_archive', 'customer_list', 'supplier_list',
-  'stock_alerts', 'work_years', 'factory_list'
+  'stock_alerts', 'work_years', 'factory_list',
+  'ui_orders'   // 手动排序规则（客户/系列/二级），跟数据一起上云
 ]
 
 // ===== 演示/测试数据名单（2026-11-13）=====
@@ -216,6 +217,7 @@ App({
     step('自动备份', this.autoBackup)
     step('数据迁移', this.migrate)
     step('清理金额与旧模块', this.purgeMoneyAndModules)
+    step('迁移排序规则', this.migrateUiOrders)
     step('云初始化', this.initCloud)
     step('网络监听', this.watchNetwork)
     this.globalData.launchErrors = this._launchErrors
@@ -343,6 +345,9 @@ App({
         } else if (k === 'work_years') {
           // 工作年按年份合并：云端优先（后改的覆盖），本地独有的年份保留
           next = this.mergeWorkYearsJSON(localRaw, payload[k])
+        } else if (k === 'ui_orders') {
+          // 排序规则以云端为准：云端有就用云端的，本机只是缓存
+          next = payload[k] || localRaw
         } else if (localRaw) {
           // 常备预警：本地有就保留本地，别被云端空值冲掉
           next = localRaw
@@ -2173,11 +2178,45 @@ App({
       : c))
   },
 
+  // 手动排序规则（客户/系列/二级）：统一存 ui_orders，跟随云端同步
+  getUiOrders() {
+    let o = {}
+    try {
+      const raw = wx.getStorageSync('ui_orders')
+      o = raw ? JSON.parse(raw) : {}
+    } catch (e) { o = {} }
+    return {
+      customer: C.arr(o.customer),
+      series: o.series || {},
+      sub: o.sub || {}
+    }
+  },
+
+  saveUiOrders(patch) {
+    const cur = this.getUiOrders()
+    const next = {
+      customer: patch.customer !== undefined ? patch.customer : cur.customer,
+      series: patch.series !== undefined ? patch.series : cur.series,
+      sub: patch.sub !== undefined ? patch.sub : cur.sub
+    }
+    wx.setStorageSync('ui_orders', JSON.stringify(next))
+    this.cloudPush()
+  },
+
+  // 老版本把三种顺序分别存在本机：搬到 ui_orders，之后只认这一份
+  migrateUiOrders() {
+    if (wx.getStorageSync('ui_orders')) return
+    const customer = C.arr(wx.getStorageSync('product_customer_order'))
+    const series = wx.getStorageSync('product_series_order') || {}
+    const sub = wx.getStorageSync('product_sub_order') || {}
+    if (!customer.length && !Object.keys(series).length && !Object.keys(sub).length) return
+    wx.setStorageSync('ui_orders', JSON.stringify({ customer, series, sub }))
+  },
+
   // 客户清单（按产品档案里长按拖拽保存的顺序排，未参与的排后面）
   getCustomersOrdered() {
     const list = this.getCustomers()
-    let saved = []
-    try { saved = wx.getStorageSync('product_customer_order') || [] } catch (e) { saved = [] }
+    const saved = this.getUiOrders().customer
     if (!saved.length) return list
     const pos = {}
     saved.forEach((n, i) => { pos[n] = i })

@@ -47,8 +47,9 @@ Page({
       const i = str.indexOf('-')
       return i > 0 ? str.slice(0, i) : str
     }
-    const seriesOrderMap = wx.getStorageSync('product_series_order') || {}
-    const subOrderMap = wx.getStorageSync('product_sub_order') || {}
+    const uiOrders = app.getUiOrders()
+    const seriesOrderMap = uiOrders.series || {}
+    const subOrderMap = uiOrders.sub || {}
     const sortBySaved = (arr, saved, nameOf) => {
       if (!saved || !saved.length) return arr
       const pos = {}

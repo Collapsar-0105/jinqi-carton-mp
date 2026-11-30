@@ -92,11 +92,12 @@ Page({
     const searching = !!String(this.data.keyword || '').trim()
 
     // 一组产品按系列再分组：有系列的在前（按名称），没系列的放最后
-    // 手动排序的保存顺序（本机）：
-    //   product_series_order: { 客户名: [系列标题...] }
-    //   product_sub_order:    { 客户名|系列标题: [二级标题...] }
-    const seriesOrderMap = wx.getStorageSync('product_series_order') || {}
-    const subOrderMap = wx.getStorageSync('product_sub_order') || {}
+    // 手动排序规则（云端同步，本机只是缓存）：
+    //   ui_orders.series: { 客户名: [系列标题...] }
+    //   ui_orders.sub:    { 客户名|系列标题: [二级标题...] }
+    const uiOrders = app.getUiOrders()
+    const seriesOrderMap = uiOrders.series || {}
+    const subOrderMap = uiOrders.sub || {}
     const sortBySaved = (arr, saved, nameOf) => {
       if (!saved || !saved.length) return arr
       const pos = {}
@@ -182,7 +183,7 @@ Page({
     } else if (groupIndex === 0) {
       const rawCustomers = app.getCustomers().map(c => c.name)
       // 客户分组顺序：按用户长按拖拽保存的顺序排，没排过的接在后面
-      const savedOrder = wx.getStorageSync('product_customer_order') || []
+      const savedOrder = uiOrders.customer || []
       const customers = rawCustomers.slice().sort((a, b) => {
         const ia = savedOrder.indexOf(a)
         const ib = savedOrder.indexOf(b)
@@ -311,16 +312,16 @@ Page({
       const moved = arr.splice(d.index, 1)[0]
       arr.splice(target, 0, moved)
       const keys = arr.filter(s => String(s.key).indexOf('c:') === 0).map(s => String(s.key).slice(2))
-      try { wx.setStorageSync('product_customer_order', keys) } catch (e) {}
+      app.saveUiOrders({ customer: keys })
     } else if (d.kind === 'series') {
       const sec = (this.data.sections || []).find(s => s.key === d.section)
       if (sec) {
         const arr = (sec.series || []).slice()
         const moved = arr.splice(d.index, 1)[0]
         arr.splice(target, 0, moved)
-        const saved = wx.getStorageSync('product_series_order') || {}
+        const saved = Object.assign({}, app.getUiOrders().series || {})
         saved[d.scope] = arr.map(x => x.title)
-        try { wx.setStorageSync('product_series_order', saved) } catch (e) {}
+        app.saveUiOrders({ series: saved })
       }
     } else if (d.kind === 'sub') {
       const sec = (this.data.sections || []).find(s => s.key === d.section)
@@ -329,9 +330,9 @@ Page({
         const arr = (ser.subs || []).slice()
         const moved = arr.splice(d.index, 1)[0]
         arr.splice(target, 0, moved)
-        const saved = wx.getStorageSync('product_sub_order') || {}
+        const saved = Object.assign({}, app.getUiOrders().sub || {})
         saved[d.scope] = arr.map(x => x.title)
-        try { wx.setStorageSync('product_sub_order', saved) } catch (e) {}
+        app.saveUiOrders({ sub: saved })
       }
     }
     this.setData({ dragging: false, dragKind: '', dragIndex: -1, dragDelta: 0, dragTarget: -1 }, () => this.load())
