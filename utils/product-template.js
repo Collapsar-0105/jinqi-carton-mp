@@ -152,12 +152,16 @@ function cellXml(ref, value) {
   return '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(v) + '</t></is></c>'
 }
 
-function buildSheetXml() {
+function buildSheetXml(inputRows) {
+  const dataRows = Array.isArray(inputRows) ? inputRows : SAMPLE_ROWS
   let rows = ''
+  // 表头必须放在同一个 <row> 里；拆成多个同号 row 部分阅读器会丢列
+  let headCells = ''
   HEADER.forEach((h, i) => {
-    rows += '<row r="1"><c r="' + colLetter(i) + '1" t="inlineStr"><is><t>' + xmlEsc(h) + '</t></is></c></row>'
+    headCells += '<c r="' + colLetter(i) + '1" t="inlineStr"><is><t>' + xmlEsc(h) + '</t></is></c>'
   })
-  SAMPLE_ROWS.forEach((row, ri) => {
+  rows += '<row r="1">' + headCells + '</row>'
+  dataRows.forEach((row, ri) => {
     const r = ri + 2
     let cells = ''
     row.forEach((v, i) => { cells += cellXml(colLetter(i) + r, v) })
@@ -215,7 +219,7 @@ const WB_RELS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
   '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
   '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'
 
-function buildProductTemplateXlsx() {
+function buildProductTemplateXlsx(rows) {
   const files = [
     { name: '[Content_Types].xml', data: CONTENT_TYPES },
     { name: '_rels/.rels', data: ROOT_RELS },
@@ -223,7 +227,7 @@ function buildProductTemplateXlsx() {
     { name: 'docProps/app.xml', data: APP },
     { name: 'xl/workbook.xml', data: WORKBOOK },
     { name: 'xl/_rels/workbook.xml.rels', data: WB_RELS },
-    { name: 'xl/worksheets/sheet1.xml', data: buildSheetXml() }
+    { name: 'xl/worksheets/sheet1.xml', data: buildSheetXml(rows) }
   ]
   return buildZip(files)
 }
