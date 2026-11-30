@@ -394,3 +394,11 @@
   margin-bottom: 4px;
 }
 .bp-pair { display: flex; align-items: center; gap: 4px; }
+
+/* 彩箱附加纸板：每条独立成块，避免挤在一行 */
+.bp-board-block {
+  border-top: 1px dashed #e8e8ed;
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.bp-board-head { padding-top: 0; }
