@@ -145,10 +145,9 @@ function xmlEsc(s) {
 }
 
 function cellXml(ref, value) {
+  // 一律按文本写入：12 位以上的纯数字（备注里的批号/条码）如果写成数值，
+  // Excel 会显示成 7.47E+11，并且超过 15 位还会丢精度
   const v = String(value)
-  if (/^-?\d+(\.\d+)?$/.test(v)) {
-    return '<c r="' + ref + '"><v>' + v + '</v></c>'
-  }
   return '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + xmlEsc(v) + '</t></is></c>'
 }
 
