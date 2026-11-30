@@ -225,3 +225,16 @@
 .fs-0 .card.product-card > .p-head {
   margin-bottom: 6px;
 }
+
+/* 吸顶：客户 → 系列 → 二级，各自在自己的容器内吸附，滚出容器自动让位 */
+.group-wrap { position: relative; }
+.group-title { position: sticky; top: 0; z-index: 12; }
+.series-wrap { position: relative; }
+.series-title { position: sticky; top: 45px; z-index: 11; }
+.sub-title { position: sticky; top: 84px; z-index: 10; }
+
+/* 大字号：标题更高，吸附偏移同步加大，避免下层标题被挡住 */
+.fs-1 .series-title { top: 49px; }
+.fs-1 .sub-title { top: 91px; }
+.fs-2 .series-title { top: 54px; }
+.fs-2 .sub-title { top: 100px; }

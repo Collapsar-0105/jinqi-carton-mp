@@ -30,6 +30,7 @@
   </view>
 
   <block wx:for="{{sections}}" wx:key="key" wx:for-item="sec">
+    <view class="group-wrap">
     <view class="group-title {{dragging && dragKind === 'customer' && index === dragIndex ? 'dragging' : ''}} {{dragging && dragKind === 'customer' && index === dragTarget && index !== dragIndex ? 'drop-target' : ''}}"
           style="{{dragging && dragKind === 'customer' && index === dragIndex ? 'transform: translateY(' + dragDelta + 'px);' : ''}}"
           bindtap="toggleGroup"
@@ -46,6 +47,7 @@
 
     <block wx:if="{{!sec.collapsed}}">
       <block wx:for="{{sec.series}}" wx:key="key" wx:for-item="ser" wx:for-index="sidx">
+        <view class="series-wrap">
         <view wx:if="{{ser.title}}"
               class="series-title {{dragging && dragKind === 'series' && sidx === dragIndex ? 'dragging' : ''}} {{dragging && dragKind === 'series' && sidx === dragTarget && sidx !== dragIndex ? 'drop-target' : ''}}"
               style="{{dragging && dragKind === 'series' && sidx === dragIndex ? 'transform: translateY(' + dragDelta + 'px);' : ''}}"
@@ -98,8 +100,10 @@
             </block>
           </block>
         </block>
+        </view>
       </block>
     </block>
+    </view>
   </block>
 
   <view wx:if="{{count === 0}}" class="empty-state">
