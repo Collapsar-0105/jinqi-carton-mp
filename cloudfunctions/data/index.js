@@ -305,10 +305,17 @@ exports.main = async (event) => {
     for (const o of old.data || []) {
       if (!keep[o._id]) { try { await col.doc(o._id).remove() } catch (e) {} }
     }
+    // 逐条 await 写 200+ 条会超时，导致镜像只写进去一部分（之前 238 条只成功 95 条）
+    // 改成按 40 条一批并行写，耗时从秒级降到百毫秒级
     let n = 0
-    for (const x of list) {
-      if (!x || !x.id) continue
-      try { await col.doc(x.id).set({ data: Object.assign({}, x, { updatedAt: Date.now() }) }); n++ } catch (e) {}
+    const rows = list.filter(x => x && x.id)
+    for (let i = 0; i < rows.length; i += 40) {
+      const batch = rows.slice(i, i + 40)
+      await Promise.all(batch.map(x =>
+        col.doc(x.id).set({ data: Object.assign({}, x, { updatedAt: Date.now() }) })
+          .then(() => { n++ })
+          .catch(() => {})
+      ))
     }
     return { ok: true, saved: n }
   }

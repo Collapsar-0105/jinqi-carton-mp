@@ -470,6 +470,7 @@ App({
       // 云端就绪后立刻做版本闸门检查（首屏 onShow 时云端可能还没连上）
       this.checkVersionGate()
       this.flushSampleRemovals()
+      this.mirrorSyncOnce()
       this._cloudBaseAt = Number(res.updatedAt) || 0
       this.flushPendingPush()
       // 地址清理由本机发起：先把清过的数据推上云，再拉订单，避免旧地址又被拉回来
@@ -2260,6 +2261,16 @@ App({
     const sub = wx.getStorageSync('product_sub_order') || {}
     if (!customer.length && !Object.keys(series).length && !Object.keys(sub).length) return
     wx.setStorageSync('ui_orders', JSON.stringify({ customer, series, sub }))
+  },
+
+  // 产品镜像一次性同步：旧版逐条写会超时，镜像只写进去一部分；
+  // 每个版本首次连上云端时补一次全量
+  mirrorSyncOnce() {
+    try {
+      if (wx.getStorageSync('mirror_synced_ver') === C.APP_VERSION) return
+      wx.setStorageSync('mirror_synced_ver', C.APP_VERSION)
+      this.syncColl('products', this.getProducts())
+    } catch (e) {}
   },
 
   // 客户清单（按产品档案里长按拖拽保存的顺序排，未参与的排后面）
