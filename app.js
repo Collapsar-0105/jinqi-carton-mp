@@ -363,6 +363,37 @@ App({
     return true
   },
 
+  // ===== 云端优先：没有连上云端就不允许读改 =====
+  isOnline() {
+    const c = this.globalData.cloud
+    return !!(c && c.ready && c.online !== false)
+  },
+
+  requireOnline() {
+    if (this.isOnline()) return true
+    // 首次云端检查还没返回（启动清理/迁移阶段）不拦，避免内部维护写不进去
+    if (!this.globalData.cloud.checked) return true
+    try { wx.showToast({ title: '未连接云端，无法保存', icon: 'none' }) } catch (e) {}
+    return false
+  },
+
+  // 页面进入时调用：离线就弹窗挡住，联网后重试
+  ensureOnline() {
+    if (this.isOnline()) return true
+    wx.showModal({
+      title: '无法连接云端',
+      content: '数据都在云端，联网后才能使用。请检查网络后重试。',
+      showCancel: false,
+      confirmText: '重试',
+      success: () => {
+        this.cloudPull(true).then(() => {
+          if (this.isOnline()) { try { wx.showToast({ title: '已连接', icon: 'success' }) } catch (e) {} }
+        })
+      }
+    })
+    return false
+  },
+
   setCloud(patch) {
     this.globalData.cloud = Object.assign({}, this.globalData.cloud, patch)
   },
@@ -379,8 +410,8 @@ App({
   watchNetwork() {
     if (!wx.onNetworkStatusChange) return
     wx.onNetworkStatusChange(res => {
-      if (!res.isConnected) return
-      this.cloudPull(true)
+      if (!res.isConnected) { this.setCloud({ online: false }); return }
+      this.cloudPull(true).then(() => this.setCloud({ online: true })).catch(() => {})
       this.cloudPush(true)
     })
   },
@@ -414,16 +445,17 @@ App({
     return cloudApi.call('pull').then(res => {
       if (!res || !res.ok) {
         if (res && res.error === 'NOT_ALLOWED') {
-          this.setCloud({ mode: 'pending', allowed: false, checking: false, openid: res.openid || '', error: '等待管理员授权' })
+          this.setCloud({ mode: 'pending', allowed: false, checking: false, checked: true, openid: res.openid || '', error: '等待管理员授权' })
           // 还没被授权也要先把名字报上去，管理员才知道该授权谁
           this.promptUserName()
         } else {
-          this.setCloud({ error: (res && res.error) || '未授权', mode: 'local', checking: false })
+          this.setCloud({ error: (res && res.error) || '未授权', mode: 'local', checking: false, online: false, checked: true })
+          this.showOfflineOnce()
         }
         this.notifyAuthChanged()
         return null
       }
-      this.setCloud({ ready: true, allowed: true, checking: false, admin: !!res.admin, role: res.role || (res.admin ? 'admin' : 'worker'), openid: res.openid || '', error: '', mode: 'cloud' })
+      this.setCloud({ ready: true, online: true, checked: true, allowed: true, checking: false, admin: !!res.admin, role: res.role || (res.admin ? 'admin' : 'worker'), openid: res.openid || '', error: '', mode: 'cloud' })
       // 云端就绪后立刻做版本闸门检查（首屏 onShow 时云端可能还没连上）
       this.checkVersionGate()
       this.flushSampleRemovals()
@@ -1155,6 +1187,7 @@ App({
   },
 
   addOrder(order) {
+    if (!this.requireOnline()) return null
     const data = this.getData()
     order.id = 'ORD-' + String(data.seq || 1).padStart(3, '0')
     data.seq = (data.seq || 1) + 1
@@ -1190,6 +1223,7 @@ App({
   },
 
   updateOrder(orderId, updater, label) {
+    if (!this.requireOnline()) return null
     const data = this.getData()
     const order = data.orders.find(o => o.id === orderId)
     if (order) {
@@ -1324,15 +1358,29 @@ App({
     })
   },
   // ===== 待补推队列：断网/云函数失败时先把单号记下来，联网后自动补推 =====
+  // 云端优先：不再把改动排队等补推，直接标记离线并提示
   markPendingPush(orderId) {
-    if (!orderId) return
-    try {
-      const list = this._kvRead('pending_push', [])
-      if (list.indexOf(orderId) === -1) {
-        list.push(orderId)
-        this._kvWrite('pending_push', list.slice(-200))
+    this.setCloud({ online: false })
+    if (!this._offlineToastAt || Date.now() - this._offlineToastAt > 5000) {
+      this._offlineToastAt = Date.now()
+      try { wx.showToast({ title: '未连接云端，改动未保存', icon: 'none' }) } catch (e) {}
+    }
+  },
+
+  // 离线弹窗只弹一次，点重试再拉一次
+  showOfflineOnce() {
+    if (this._offlineShown) return
+    this._offlineShown = true
+    wx.showModal({
+      title: '无法连接云端',
+      content: '数据都在云端，联网后才能使用。请检查网络后重试。',
+      showCancel: false,
+      confirmText: '重试',
+      success: () => {
+        this._offlineShown = false
+        this.cloudPull(true)
       }
-    } catch (e) {}
+    })
   },
 
   clearPendingPush(orderId) {
@@ -1380,7 +1428,7 @@ App({
     const attempt = n => {
       try {
         cloudOrders.save(o).then(res => {
-          if (res && res.ok) { this.clearPendingPush(orderId); return }
+          if (res && res.ok) { this.setCloud({ online: true }); this.clearPendingPush(orderId); return }
           if (n > 0) setTimeout(() => attempt(n - 1), 1200)
           else this.markPendingPush(orderId)
         }).catch(() => {
@@ -2049,6 +2097,7 @@ App({
 
   // 收货地址已彻底移除（1.9.101）：产品的默认收货地址一并清掉
   saveProducts(list) {
+    if (!this.requireOnline()) return
     const next = C.arr(list).map(p => {
       const o = Object.assign({}, p)
       delete o.addrPreset
@@ -2193,6 +2242,7 @@ App({
   },
 
   saveUiOrders(patch) {
+    if (!this.requireOnline()) return
     const cur = this.getUiOrders()
     const next = {
       customer: patch.customer !== undefined ? patch.customer : cur.customer,
@@ -2238,6 +2288,7 @@ App({
 
   // 收货地址已彻底移除（1.9.101）：写入时一并清掉，避免老数据被重新带回来
   saveCustomers(list) {
+    if (!this.requireOnline()) return
     const next = C.arr(list).map(c => {
       const o = (typeof c === 'string') ? { name: c, contact: '', phone: '' } : Object.assign({}, c)
       delete o.addresses
@@ -2254,6 +2305,7 @@ App({
   },
 
   saveSuppliers(list) {
+    if (!this.requireOnline()) return
     this._kvWrite('supplier_list', list || [])
     this.syncColl('suppliers', list)
     this.cloudPush()
@@ -2278,6 +2330,7 @@ App({
   },
 
   saveFactories(list) {
+    if (!this.requireOnline()) return
     wx.setStorageSync('factory_list', JSON.stringify(list || []))
     this.cloudPush()
   },
@@ -2295,6 +2348,7 @@ App({
   },
 
   saveStockAlerts(list) {
+    if (!this.requireOnline()) return
     this._kvWrite('stock_alerts', list || [])
     this.cloudPush()
   },
@@ -2630,6 +2684,7 @@ App({
   },
 
   saveWorkYears(obj) {
+    if (!this.requireOnline()) return
     this._kvWrite('work_years', obj || {})
     this.cloudPush()
   },

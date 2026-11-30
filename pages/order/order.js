@@ -334,7 +334,9 @@ Page({
       createdAt: app.today()
     }
 
-    app.addOrder(order)
+    const created = app.addOrder(order)
+    // 云端优先：没连上时 addOrder 返回 null，不再假装创建成功
+    if (!created) return
     wx.showToast({ title: '创建成功', icon: 'success' })
     setTimeout(() => {
       const pages = getCurrentPages()
