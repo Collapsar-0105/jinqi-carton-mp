@@ -272,16 +272,7 @@
         <text class="link" bindtap="addPad">+ 添加垫片</text>
       </view>
       <view wx:for="{{pads}}" wx:key="index" class="pad-row">
-        <picker mode="selector" range="{{padTypes}}" value="{{item.typeIndex}}" bindchange="onPadType" data-index="{{index}}">
-          <view class="input picker-value pad-type">{{padTypes[item.typeIndex]}}</view>
-        </picker>
-        <input placeholder-style="color:#555;font-weight:600" class="input" style="width:58px;" type="number" placeholder="长" value="{{item.L}}" bindinput="onPadField" data-index="{{index}}" data-field="L" />
-        <input placeholder-style="color:#555;font-weight:600" class="input" style="width:58px;" type="number" placeholder="宽" value="{{item.W}}" bindinput="onPadField" data-index="{{index}}" data-field="W" />
-        <view class="stepper">
-          <view class="step-btn" bindtap="addPadQty" data-index="{{index}}" data-n="-1">−</view>
-          <input placeholder-style="color:#555;font-weight:600" class="step-input" type="number" value="{{item.qty}}" bindinput="onPadField" data-index="{{index}}" data-field="qty" />
-          <view class="step-btn" bindtap="addPadQty" data-index="{{index}}" data-n="1">＋</view>
-        </view>
+        <input placeholder-style="color:#555;font-weight:600" class="input flex-1" placeholder="如：5层 500×300×2" value="{{item}}" bindinput="onPadText" data-index="{{index}}" />
         <text class="del" bindtap="removePad" data-index="{{index}}">✕</text>
       </view>
       <text wx:if="{{pads.length === 0}}" class="text-xs c-gray">不用垫片可不加</text>

@@ -123,7 +123,14 @@ Page({
         boards: C.arr(it.boards).filter(b => b && (b.L || b.W)).map((b, i) => Object.assign({}, b, {
           name: boardNames[i + 1] || ('附加纸板' + (i + 2))
         })),
-        note
+        note,
+        // 垫片统一成一行文本（兼容旧的 {type,L,W,qty} 与新的自由文本）
+        _padsText: C.arr(it.pads).map(x => {
+          if (typeof x === 'string') return x
+          if (!x) return ''
+          return [x.type, (x.L && x.W ? x.L + '×' + x.W : ''), (Number(x.qty) ? '×' + x.qty : '')]
+            .filter(Boolean).join(' ')
+        }).filter(Boolean).join('；')
       })
     })
 
@@ -329,7 +336,7 @@ Page({
     const idx = Number(e.currentTarget.dataset.item)
     const it = this.data.items[idx]
     if (!it) return
-    const pads = C.arr(it.pads).map(p => p.type + ' ' + p.L + '×' + p.W + ' ×' + p.qty).join('；')
+    const pads = it._padsText || ''
     const d = new Date()
 
     const lines = [

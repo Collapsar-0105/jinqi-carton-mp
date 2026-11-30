@@ -297,12 +297,8 @@ Page({
 
       const split = v => String(v || '').split(/[、；;|]/).map(s => s.trim()).filter(Boolean)
 
-      // 垫片：5层 500×300×2（删除工序列后，垫片前移到第 10 列 = c[9]）
-      const pads = []
-      split(c[9]).forEach(seg => {
-        const m = seg.match(/(\d+层)\s*(\d+)\s*[×xX*]\s*(\d+)(?:\s*[×xX*]\s*(\d+))?/)
-        if (m) pads.push({ type: m[1], L: Number(m[2]) || 0, W: Number(m[3]) || 0, qty: Number(m[4]) || 1 })
-      })
+      // 垫片：一行一条自由文本（如「5层 500×300×2」），原样保存
+      const pads = split(c[9])
 
       // 代工（工序列已从模板删除，统一按箱型/代工方式自动生成）
       const rawMode = (c[10] || '').trim()

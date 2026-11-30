@@ -41,7 +41,7 @@
         <view wx:if="{{it.boards.length > 0}}" class="extra-boards"><text wx:for="{{it.boards}}" wx:key="index" wx:for-item="bd">{{bd.name}} {{bd.L}}×{{bd.W}}mm <text class="{{bd.qty > 1 ? 'text-bold' : ''}}">×{{bd.qty}}张</text>；</text></view>
 
         <view wx:if="{{it.pads.length > 0}}">
-          垫片：<text wx:for="{{it.pads}}" wx:key="index" wx:for-item="pd">{{pd.type}} {{pd.L}}×{{pd.W}} ×{{pd.qty}}；</text>
+          垫片：<text>{{it._padsText}}</text>
         </view>
         <view wx:if="{{it.note}}" class="it-note">备注：{{it.note}}</view>
       </view>

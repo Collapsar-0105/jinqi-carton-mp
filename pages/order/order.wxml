@@ -77,7 +77,7 @@
 
       <view wx:if="{{it.pads.length > 0}}" class="pads-line">
         <text class="pads-label">垫片</text>
-        <text wx:for="{{it.pads}}" wx:key="index" wx:for-item="pd" class="pads-item">{{pd.type}} {{pd.L}}×{{pd.W}} ×{{pd.qty}}</text>
+        <text wx:for="{{it.pads}}" wx:key="index" wx:for-item="pd" class="pads-item">{{pd}}</text>
       </view>
 
     </view>

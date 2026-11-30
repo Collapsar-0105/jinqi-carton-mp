@@ -185,12 +185,12 @@ Page({
         : (C.MANUAL_BOARD_TYPES.indexOf(obj.boxType || '') > -1
           ? (Number(obj.boardL) || 0) > C.feedLimit(obj.craft || '草箱')
           : !!obj.twoPiece),
-      pads: (obj.pads && obj.pads.length ? obj.pads : (obj.padType ? [{ type: obj.padType, L: obj.padL, W: obj.padW, qty: obj.padQty }] : [])).map(x => ({
-        typeIndex: Math.max(0, C.PAD_TYPES.indexOf(x.type)),
-        L: x.L ? String(x.L) : '',
-        W: x.W ? String(x.W) : '',
-        qty: x.qty || 0
-      })),
+      // 垫片统一成「一行一条自由文本」；旧的 {type,L,W,qty} 自动转文本
+      pads: (obj.pads && obj.pads.length ? obj.pads : (obj.padType ? [{ type: obj.padType, L: obj.padL, W: obj.padW, qty: obj.padQty }] : [])).map(x => {
+        if (typeof x === 'string') return x
+        return [x.type, (x.L && x.W ? x.L + '×' + x.W : ''), (Number(x.qty) ? '×' + x.qty : '')]
+          .filter(Boolean).join(' ')
+      }),
       stockItem: !!obj.stockItem,
       stockAlertQty: Number(obj.stockAlertQty) || 0,
       outsource: obj.outsource || { mode: '', supplier: '' },
@@ -318,7 +318,7 @@ Page({
   },
 
   addPad() {
-    this.setData({ pads: this.data.pads.concat([{ typeIndex: 0, L: '', W: '', qty: 0 }]) })
+    this.setData({ pads: this.data.pads.concat(['']) })
   },
   removePad(e) {
     const idx = Number(e.currentTarget.dataset.index)
@@ -326,24 +326,13 @@ Page({
     pads.splice(idx, 1)
     this.setData({ pads })
   },
-  onPadField(e) {
-    const { index, field } = e.currentTarget.dataset
+  onPadText(e) {
+    const index = Number(e.currentTarget.dataset.index)
     const pads = this.data.pads.slice()
-    pads[Number(index)][field] = e.detail.value
+    pads[index] = e.detail.value
     this.setData({ pads })
   },
-  onPadType(e) {
-    const idx = Number(e.currentTarget.dataset.index)
-    const pads = this.data.pads.slice()
-    pads[idx].typeIndex = Number(e.detail.value)
-    this.setData({ pads })
-  },
-  addPadQty(e) {
-    const idx = Number(e.currentTarget.dataset.index)
-    const pads = this.data.pads.slice()
-    pads[idx].qty = Math.max(0, (Number(pads[idx].qty) || 0) + Number(e.currentTarget.dataset.n))
-    this.setData({ pads })
-  },
+
   onNote(e) { this.setData({ note: e.detail.value }) },
 
   // 系列：手输即新建，点小三角从已有系列里挑

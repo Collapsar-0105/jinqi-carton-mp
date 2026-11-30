@@ -101,9 +101,16 @@ Page({
       }
       : C.calcBoard(p.sizeL, p.sizeW, p.sizeH, tang, p.craft)
 
+    // 垫片统一成文本（兼容旧的结构化数据）
+    const padText = x => {
+      if (typeof x === 'string') return x
+      if (!x) return ''
+      return [x.type, (x.L && x.W ? x.L + '×' + x.W : ''), (Number(x.qty) ? '×' + x.qty : '')]
+        .filter(Boolean).join(' ')
+    }
     const pads = (p.pads && p.pads.length)
-      ? p.pads.map(x => ({ type: x.type, L: x.L, W: x.W, qty: x.qty }))
-      : (p.padType ? [{ type: p.padType, L: p.padL || 0, W: p.padW || 0, qty: p.padQty || 0 }] : [])
+      ? p.pads.map(padText).filter(Boolean)
+      : (p.padType ? [padText({ type: p.padType, L: p.padL || 0, W: p.padW || 0, qty: p.padQty || 0 })].filter(Boolean) : [])
 
     const steps = C.normalizeSteps(p.steps && p.steps.length ? p.steps : C.defaultSteps(p.craft || '草箱'))
 
